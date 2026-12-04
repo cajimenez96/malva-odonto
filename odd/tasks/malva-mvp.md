@@ -27,7 +27,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 
 - [x] T1 · S1 · delegated (Sonnet writer, Haiku tests) · done (dev-server check pending on user machine, see L6) · commit: see L7
 - [x] T1b · S1 (L8) · delegated · `dev:poll` script + Tailwind via @tailwindcss/postcss (turbopack loader removed) · done · Risk: item 5 (build config) · evidence: CSS proofs on dev:poll and next build
-- [ ] T2 · S2 · delegated · LOCAL Supabase (CLI + Docker) per L8/L9; cloud project later at T16
+- [x] T2 · S2 · delegated · LOCAL Supabase (CLI 3.5 + Docker) · done (pending: user creates .env.local/.env.example, L10) · Risk: item 2 (RLS) · Haiku verifier PASS
 - [ ] T3 · S3 · delegated · needs ImageKit credentials from user
 - [ ] T4 · S4 · delegated
 - [ ] T5 · S5 · delegated
@@ -53,4 +53,5 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - L7: T1 committed on feat/malva-mvp.
 - L8 (2026-12-04, user): "el error que tienes es algo de mi pc, necesito reiniciar sin embargo no puedo hacerlo ya que perdere esta sesion. Por lo que necesito que sigas trabajando con el comando WATCHPACK_POLLING=true npx next dev --webpack. No tengo un proyecto en supabase de momento, por lo que trabajaremos localmente. Crea una base de datos local que emule supabase o neon"
 - L9: Decision: local Supabase via Supabase CLI (npm devDependency) + Docker Desktop (29.5.2), excluding unused services (disk: ~12 GiB free). Tailwind is wired only for Turbopack (next.config turbopack rule) → T1b makes it work under webpack for `dev:poll`.
-- Next: T1b (dev env) then T2 (MAL-02, local).
+- L10 (T1b+T2 evidence): T1b commit 74a673c. T2: supabase/config.jsonc (signup off; studio, storage, realtime, edge, analytics, smtp disabled); db:start excludes unused containers (only postgres, gotrue, kong, postgrest; +1.4 GB images). Migration 20261204000000_initial_schema.sql = Architecture §3-4 with deviations: get_my_role SET search_path = public; appointments.end_time expression rewritten (original fails on PG17 "generation expression is not immutable") as timezone(UTC, timezone(UTC, start_time) + make_interval(mins => duration_minutes)). Seed: dra.a@malva.local / dra.b@malva.local (pw malva-dev-1234, dev only). Haiku verifier: tables+RLS on 7 tables, happy path 2 profiles, anon empty + signup_disabled, cross-doctor appointment insert/update/delete blocked, CHECKs on account_movements — all PASS. .env.local/.env.example blocked by permission deny rule for agents; user must create them (command given).
+- Next: T3 (MAL-03) — ImageKit creds needed; /api/health can be built against local Supabase.

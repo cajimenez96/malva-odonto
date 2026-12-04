@@ -3,3 +3,5 @@ odd/
 .next/
 node_modules/
 package-lock.json
+src/types/database.types.ts
+supabase/config.jsonc
