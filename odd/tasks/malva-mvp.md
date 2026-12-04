@@ -35,7 +35,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T7 · S7 · delegated · done (Haiku PASS 7/7; TabsList mobile fix in components/ui/tabs.tsx)
 - [x] T8 · S8 · delegated · done (alerts derived server-side by deriveMedicalAlerts; Haiku PASS 8/8)
 - [x] T9 · S9 · delegated · done (custom date-fns grid; Haiku FAIL on status chip in short overlapping blocks → parent fix: StatusDot + 08:00 label; recheck PASS 5/5)
-- [ ] T10 · S10 · delegated
+- [x] T10 · S10 · delegated · done (Haiku PASS 5/5 incl. forged doctor_id replay rejected) · Risk: item 2 (server-side ownership)
 - [ ] T11 · S11 · delegated · Risk: item 2 (RLS/permissions)
 - [ ] T12 · S12 · delegated
 - [ ] T13 · S13 · delegated · Risk: item 2 (RLS ownership)

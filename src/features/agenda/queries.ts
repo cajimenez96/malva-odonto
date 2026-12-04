@@ -1,9 +1,9 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { listAppointments, listDoctors } from "./actions";
-import type { AppointmentRange } from "./schemas";
+import { createAppointment, listAppointments, listDoctors } from "./actions";
+import type { AppointmentRange, CreateAppointmentPayload } from "./schemas";
 
 export const agendaKeys = {
   all: ["agenda"] as const,
@@ -34,5 +34,21 @@ export function useDoctors() {
       return result.data;
     },
     staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Resolves with the full ActionResult so the dialog can map fieldErrors. */
+export function useCreateAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CreateAppointmentPayload) =>
+      createAppointment(payload),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return queryClient.invalidateQueries({
+          queryKey: agendaKeys.appointments(),
+        });
+      }
+    },
   });
 }

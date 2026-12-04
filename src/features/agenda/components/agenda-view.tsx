@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { addMinutes, format, startOfDay } from "date-fns";
 import { toast } from "sonner";
 
 import { Skeleton } from "@/components/ui/skeleton";
@@ -13,11 +14,19 @@ import { useAppointments, useDoctors } from "../queries";
 import { useAgendaStore } from "../store";
 import { AgendaGrid } from "./agenda-grid";
 import { AgendaToolbar } from "./agenda-toolbar";
+import {
+  AppointmentDialog,
+  type AppointmentInitialValues,
+} from "./appointment-dialog";
 
-// Extension points for MAL-10 (create) and MAL-11 (view/edit): replace these handlers.
-function handleSlotClick() {
-  toast.info("Próximamente: crear turnos");
+/** Next round half-hour after `now` (e.g. 10:10 -> 10:30, 10:30 -> 11:00). */
+function nextHalfHour(now: Date): Date {
+  const start = startOfDay(now);
+  const minutes = Math.floor((now.getTime() - start.getTime()) / 60000);
+  return addMinutes(start, (Math.floor(minutes / 30) + 1) * 30);
 }
+
+// Extension point for MAL-11 (view/edit): replace this handler.
 function handleAppointmentClick() {
   toast.info("Próximamente: detalle del turno");
 }
@@ -66,6 +75,21 @@ function AgendaContent() {
     useAppointments(range);
   const { data: doctors } = useDoctors();
 
+  const [dialog, setDialog] = useState<{
+    open: boolean;
+    initialValues: AppointmentInitialValues;
+  }>({ open: false, initialValues: {} });
+
+  const openCreate = useCallback((start: Date) => {
+    setDialog({
+      open: true,
+      initialValues: {
+        date: format(start, "yyyy-MM-dd"),
+        time: format(start, "HH:mm"),
+      },
+    });
+  }, []);
+
   const appointments = useMemo(() => {
     if (!data) return [];
     return filter === "mine"
@@ -85,6 +109,7 @@ function AgendaContent() {
         onToday={goToday}
         onPrev={goPrev}
         onNext={goNext}
+        onNewAppointment={() => openCreate(nextHalfHour(new Date()))}
       />
       {isError && !data ? (
         <div
@@ -109,11 +134,18 @@ function AgendaContent() {
             view={view}
             days={days}
             appointments={appointments}
-            onSlotClick={handleSlotClick}
+            onSlotClick={openCreate}
             onAppointmentClick={handleAppointmentClick}
           />
         </div>
       )}
+      <AppointmentDialog
+        open={dialog.open}
+        onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
+        mode="create"
+        initialValues={dialog.initialValues}
+        doctorName={data?.currentUserName ?? ""}
+      />
     </>
   );
 }

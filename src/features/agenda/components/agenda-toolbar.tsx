@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -54,6 +54,7 @@ export function AgendaToolbar({
   onToday,
   onPrev,
   onNext,
+  onNewAppointment,
 }: {
   view: AgendaView;
   filter: AgendaFilter;
@@ -64,6 +65,7 @@ export function AgendaToolbar({
   onToday: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onNewAppointment: () => void;
 }) {
   return (
     <div className="flex flex-col gap-3">
@@ -94,6 +96,10 @@ export function AgendaToolbar({
         >
           {rangeLabel}
         </h2>
+        <Button size="sm" onClick={onNewAppointment}>
+          <Plus data-icon="inline-start" />
+          Nuevo turno
+        </Button>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <Segmented
