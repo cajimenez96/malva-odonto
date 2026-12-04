@@ -1,9 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { connection } from "next/server";
 
 import type { Database } from "@/types/database.types";
 
 export async function createClient() {
+  // The auth client schedules session work that reads Date.now(); under
+  // cacheComponents it must only be created at request time, never while
+  // prerendering.
+  await connection();
   const cookieStore = await cookies();
 
   return createServerClient<Database>(

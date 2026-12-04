@@ -14,7 +14,10 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen flex-1 flex-col md:flex-row">
       <aside className="hidden w-60 shrink-0 flex-col gap-6 border-r bg-card p-4 md:flex">
         <span className="px-3 text-lg font-semibold">Malva Odontología</span>
-        <NavLinks />
+        {/* NavLinks reads usePathname(), which needs a Suspense boundary under cacheComponents. */}
+        <Suspense fallback={<Skeleton className="h-24 w-full" />}>
+          <NavLinks />
+        </Suspense>
         <div className="mt-auto">
           <Suspense fallback={<UserMenuFallback />}>
             <UserMenu />
@@ -22,11 +25,13 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
         </div>
       </aside>
       <header className="flex items-center gap-2 border-b bg-card px-2 py-2 md:hidden">
-        <MobileNav>
-          <Suspense fallback={<UserMenuFallback />}>
-            <UserMenu />
-          </Suspense>
-        </MobileNav>
+        <Suspense fallback={<Skeleton className="size-11" />}>
+          <MobileNav>
+            <Suspense fallback={<UserMenuFallback />}>
+              <UserMenu />
+            </Suspense>
+          </MobileNav>
+        </Suspense>
         <span className="font-semibold">Malva Odontología</span>
       </header>
       <div className="flex-1 p-4 md:p-6">{children}</div>
