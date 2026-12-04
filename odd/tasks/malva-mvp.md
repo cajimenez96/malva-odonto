@@ -28,7 +28,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T1 · S1 · delegated (Sonnet writer, Haiku tests) · done (dev-server check pending on user machine, see L6) · commit: see L7
 - [x] T1b · S1 (L8) · delegated · `dev:poll` script + Tailwind via @tailwindcss/postcss (turbopack loader removed) · done · Risk: item 5 (build config) · evidence: CSS proofs on dev:poll and next build
 - [x] T2 · S2 · delegated · LOCAL Supabase (CLI 3.5 + Docker) · done (pending: user creates .env.local/.env.example, L10) · Risk: item 2 (RLS) · Haiku verifier PASS
-- [ ] T3 · S3 · delegated · needs ImageKit credentials from user
+- [x] T3 · S3 · delegated · done (health verified 200/500 vs local DB; ImageKit lazy client @imagekit/nodejs 7.15, real creds pending) · Risk: item 5 (deps)
 - [ ] T4 · S4 · delegated
 - [ ] T5 · S5 · delegated
 - [ ] T6 · S6 · delegated
