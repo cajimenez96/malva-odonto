@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/action-result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { getOdontogram, saveOdontogram } from "./actions";
@@ -26,7 +27,8 @@ export function useOdontogram(patientId: string) {
 export function useSaveOdontogram(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (data: OdontogramData) => saveOdontogram(patientId, data),
+    mutationFn: (data: OdontogramData) =>
+      callAction(() => saveOdontogram(patientId, data)),
     onSuccess: (result) => {
       if (result.ok) {
         queryClient.setQueryData(odontogramKeys.detail(patientId), result.data);

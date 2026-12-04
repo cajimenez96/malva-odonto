@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/action-result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { deletePatientFile, listPatientFiles } from "./actions";
@@ -48,7 +49,7 @@ export function useSignedUrl(fileId: string, enabled = true, download = false) {
 export function useDeletePatientFile(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deletePatientFile(id),
+    mutationFn: (id: string) => callAction(() => deletePatientFile(id)),
     onSuccess: (result) => {
       if (result.ok) {
         return queryClient.invalidateQueries({

@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/action-result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { billingKeys } from "@/features/billing/queries";
@@ -48,7 +49,8 @@ function invalidateEvolutionData(
 export function useCreateEvolution(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: CreateEvolutionPayload) => createEvolution(payload),
+    mutationFn: (payload: CreateEvolutionPayload) =>
+      callAction(() => createEvolution(payload)),
     onSuccess: (result) => {
       if (result.ok) return invalidateEvolutionData(queryClient, patientId);
     },
@@ -64,7 +66,7 @@ export function useUpdateEvolution(patientId: string) {
     }: {
       id: string;
       payload: UpdateEvolutionPayload;
-    }) => updateEvolution(id, payload),
+    }) => callAction(() => updateEvolution(id, payload)),
     onSuccess: (result) => {
       if (result.ok) return invalidateEvolutionData(queryClient, patientId);
     },
@@ -74,7 +76,7 @@ export function useUpdateEvolution(patientId: string) {
 export function useDeleteEvolution(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteEvolution(id),
+    mutationFn: (id: string) => callAction(() => deleteEvolution(id)),
     onSuccess: (result) => {
       if (result.ok) return invalidateEvolutionData(queryClient, patientId);
     },

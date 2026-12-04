@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/action-result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -52,7 +53,7 @@ export function useCreateAppointment() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: CreateAppointmentPayload) =>
-      createAppointment(payload),
+      callAction(() => createAppointment(payload)),
     onSuccess: (result) => {
       if (result.ok) {
         return queryClient.invalidateQueries({
@@ -72,7 +73,7 @@ export function useUpdateAppointment() {
     }: {
       id: string;
       payload: UpdateAppointmentPayload;
-    }) => updateAppointment(id, payload),
+    }) => callAction(() => updateAppointment(id, payload)),
     onSuccess: (result) => {
       if (result.ok) {
         return queryClient.invalidateQueries({
@@ -86,7 +87,7 @@ export function useUpdateAppointment() {
 export function useDeleteAppointment() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: string) => deleteAppointment(id),
+    mutationFn: (id: string) => callAction(() => deleteAppointment(id)),
     onSuccess: (result) => {
       if (result.ok) {
         return queryClient.invalidateQueries({

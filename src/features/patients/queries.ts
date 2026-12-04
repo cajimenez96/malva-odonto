@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/action-result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
@@ -39,7 +40,8 @@ export function usePatients(search: string) {
 export function useCreatePatient() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: QuickPatientFormValues) => createPatient(values),
+    mutationFn: (values: QuickPatientFormValues) =>
+      callAction(() => createPatient(values)),
     onSuccess: (result) => {
       if (result.ok) {
         return queryClient.invalidateQueries({ queryKey: patientKeys.lists() });
@@ -65,7 +67,8 @@ export function usePatient(id: string, initialData: PatientDetail) {
 export function useUpdatePatient(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: PatientFormValues) => updatePatient(id, values),
+    mutationFn: (values: PatientFormValues) =>
+      callAction(() => updatePatient(id, values)),
     onSuccess: (result) => {
       if (result.ok) {
         queryClient.setQueryData(patientKeys.detail(id), result.data);
@@ -79,7 +82,8 @@ export function useUpdatePatient(id: string) {
 export function useUpdateAnamnesis(id: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (values: AnamnesisFormValues) => updateAnamnesis(id, values),
+    mutationFn: (values: AnamnesisFormValues) =>
+      callAction(() => updateAnamnesis(id, values)),
     onSuccess: (result) => {
       if (result.ok) {
         queryClient.setQueryData(patientKeys.detail(id), result.data);

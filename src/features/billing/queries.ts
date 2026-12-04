@@ -1,5 +1,6 @@
 "use client";
 
+import { callAction } from "@/lib/action-result";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { patientKeys } from "@/features/patients/queries";
@@ -40,7 +41,8 @@ function invalidateBillingData(
 export function useRegisterPayment(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: RegisterPaymentPayload) => registerPayment(payload),
+    mutationFn: (payload: RegisterPaymentPayload) =>
+      callAction(() => registerPayment(payload)),
     onSuccess: (result) => {
       if (result.ok) return invalidateBillingData(queryClient, patientId);
     },
@@ -50,7 +52,8 @@ export function useRegisterPayment(patientId: string) {
 export function useAddManualCharge(patientId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: AddChargePayload) => addManualCharge(payload),
+    mutationFn: (payload: AddChargePayload) =>
+      callAction(() => addManualCharge(payload)),
     onSuccess: (result) => {
       if (result.ok) return invalidateBillingData(queryClient, patientId);
     },
