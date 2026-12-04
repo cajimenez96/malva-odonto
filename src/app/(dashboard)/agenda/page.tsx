@@ -1,8 +1,5 @@
+import { AgendaView } from "@/features/agenda/components/agenda-view";
+
 export default function AgendaPage() {
-  return (
-    <section className="flex flex-col gap-2">
-      <h1 className="text-2xl font-semibold">Agenda</h1>
-      <p className="text-muted-foreground">En construcción.</p>
-    </section>
-  );
+  return <AgendaView />;
 }
