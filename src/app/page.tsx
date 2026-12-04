@@ -1,7 +1,6 @@
+import { redirect } from "next/navigation";
+
+// The proxy already redirects `/`; this is a fallback.
 export default function Home() {
-  return (
-    <main className="flex flex-1 items-center justify-center">
-      <h1 className="text-3xl font-semibold">Malva Odontología</h1>
-    </main>
-  );
+  redirect("/agenda");
 }

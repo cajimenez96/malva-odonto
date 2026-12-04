@@ -30,7 +30,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T2 · S2 · delegated · LOCAL Supabase (CLI 3.5 + Docker) · done (pending: user creates .env.local/.env.example, L10) · Risk: item 2 (RLS) · Haiku verifier PASS
 - [x] T3 · S3 · delegated · done (health verified 200/500 vs local DB; ImageKit lazy client @imagekit/nodejs 7.15, real creds pending) · Risk: item 5 (deps)
 - [x] T4 · S4 · delegated · done (shadcn radix-vega + Malva tokens + /ui-preview; Haiku browser test PASS; follow-up: TabsList clipped at 375px → fix in T7) · Risk: item 5 (deps)
-- [ ] T5 · S5 · delegated
+- [x] T5 · S5 · delegated · done (src/proxy.ts per Next 16; Haiku verifier PASS 6/6) · Risk: item 2 (auth, route guard)
 - [ ] T6 · S6 · delegated
 - [ ] T7 · S7 · delegated
 - [ ] T8 · S8 · delegated
@@ -54,4 +54,4 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - L8 (2026-12-04, user): "el error que tienes es algo de mi pc, necesito reiniciar sin embargo no puedo hacerlo ya que perdere esta sesion. Por lo que necesito que sigas trabajando con el comando WATCHPACK_POLLING=true npx next dev --webpack. No tengo un proyecto en supabase de momento, por lo que trabajaremos localmente. Crea una base de datos local que emule supabase o neon"
 - L9: Decision: local Supabase via Supabase CLI (npm devDependency) + Docker Desktop (29.5.2), excluding unused services (disk: ~12 GiB free). Tailwind is wired only for Turbopack (next.config turbopack rule) → T1b makes it work under webpack for `dev:poll`.
 - L10 (T1b+T2 evidence): T1b commit 74a673c. T2: supabase/config.jsonc (signup off; studio, storage, realtime, edge, analytics, smtp disabled); db:start excludes unused containers (only postgres, gotrue, kong, postgrest; +1.4 GB images). Migration 20261204000000_initial_schema.sql = Architecture §3-4 with deviations: get_my_role SET search_path = public; appointments.end_time expression rewritten (original fails on PG17 "generation expression is not immutable") as timezone(UTC, timezone(UTC, start_time) + make_interval(mins => duration_minutes)). Seed: dra.a@malva.local / dra.b@malva.local (pw malva-dev-1234, dev only). Haiku verifier: tables+RLS on 7 tables, happy path 2 profiles, anon empty + signup_disabled, cross-doctor appointment insert/update/delete blocked, CHECKs on account_movements — all PASS. .env.local/.env.example blocked by permission deny rule for agents; user must create them (command given).
-- Next: T3 (MAL-03) — ImageKit creds needed; /api/health can be built against local Supabase.
+- L11: T3 f049e10, T4 48c4dc5 (shadcn CLI moved to devDependencies; .playwright-mcp/ gitignored). T5: route guard lives in src/proxy.ts (Next 16 renamed middleware → proxy; Architecture.md says middleware.ts). NOTE for T14: proxy matcher skips paths ending in image extensions (also under /api/), so /api/files/* handlers MUST verify session + role themselves.
