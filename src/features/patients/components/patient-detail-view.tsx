@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { AccountTab } from "@/features/billing/components/account-tab";
 import { EvolutionsTab } from "@/features/evolutions/components/evolutions-tab";
 import { Odontogram } from "@/features/odontogram/components/odontogram";
 import { useOdontogramUnsaved } from "@/features/odontogram/use-unsaved-warning";
@@ -26,14 +27,6 @@ type TabValue = (typeof TABS)[number]["value"];
 
 function parseTab(raw: string | null): TabValue {
   return TABS.find((t) => t.value === raw)?.value ?? "historia";
-}
-
-function ComingSoon() {
-  return (
-    <p className="py-8 text-center text-muted-foreground">
-      Disponible próximamente
-    </p>
-  );
 }
 
 export function PatientDetailView({ initial }: { initial: PatientDetail }) {
@@ -90,11 +83,9 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
         <TabsContent value="evoluciones">
           <EvolutionsTab patientId={patient.id} />
         </TabsContent>
-        {TABS.slice(3).map((t) => (
-          <TabsContent key={t.value} value={t.value}>
-            <ComingSoon />
-          </TabsContent>
-        ))}
+        <TabsContent value="cuenta">
+          <AccountTab patientId={patient.id} />
+        </TabsContent>
       </Tabs>
     </div>
   );

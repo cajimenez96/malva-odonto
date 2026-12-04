@@ -40,7 +40,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T12 · S12 · delegated · done (parent fix: tool no longer resets on same-patient refetch; Haiku PASS 6/6)
 - [x] T13 · S13 · delegated · done (atomic RPC create_evolution_with_charge, SECURITY INVOKER; parent revoked anon EXECUTE; Haiku PASS 9/9) · Risk: item 2 (RLS ownership)
 - [ ] T14 · S14 · delegated · Risk: item 2 (private files, signed URLs)
-- [ ] T15 · S15 · delegated
+- [x] T15 · S15 · delegated · done (Debe/Haber columns; parent fixes: evolutions invalidate billing, BalanceBadge shows "A favor $X"; Haiku PASS 6/6)
 - [ ] T16 · S16 · delegated · Risk: item 5 (deploy) · needs Vercel access from user
 
 ## Log

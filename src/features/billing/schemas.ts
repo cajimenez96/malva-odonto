@@ -1,0 +1,144 @@
+import { z } from "zod";
+
+/** Max amount, mirrors NUMERIC(12,2). */
+const MAX_AMOUNT = 9_999_999_999;
+
+export const PAYMENT_METHODS = ["efectivo", "transferencia"] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  efectivo: "Efectivo",
+  transferencia: "Transferencia",
+};
+
+/**
+ * Parses an es-AR friendly amount: "30000", "30.000", "30000,50", "1.250,5", "30000.50".
+ * Returns the number, or null when the text is not a number (sign is kept so the
+ * caller can tell "-100" apart from garbage).
+ */
+export function parseAmount(raw: string): number | null {
+  let text = raw
+    .trim()
+    .replace(/^\$\s*/, "")
+    .replace(/\s/g, "");
+  if (text === "") return null;
+  const negative = text.startsWith("-");
+  if (negative) text = text.slice(1);
+
+  let normalized: string;
+  if (text.includes(",")) {
+    // Comma is the decimal separator, dots are thousands.
+    normalized = text.replace(/\./g, "").replace(",", ".");
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(text)) {
+    // "30.000" / "1.250.000": thousands separators.
+    normalized = text.replace(/\./g, "");
+  } else {
+    normalized = text;
+  }
+  if (!/^\d+(\.\d{1,2})?$/.test(normalized)) return null;
+  const n = Number(normalized);
+  return negative ? -n : n;
+}
+
+const amountText = z
+  .string()
+  .trim()
+  .superRefine((v, ctx) => {
+    const n = parseAmount(v);
+    if (n === null) {
+      ctx.addIssue({ code: "custom", message: "Ingresá un monto válido" });
+    } else if (n <= 0) {
+      ctx.addIssue({ code: "custom", message: "El monto debe ser mayor a 0" });
+    } else if (n > MAX_AMOUNT) {
+      ctx.addIssue({ code: "custom", message: "Monto demasiado alto" });
+    }
+  });
+
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ingresá la fecha");
+
+const amountNumber = z
+  .number({ error: "Ingresá un monto válido" })
+  .gt(0, "El monto debe ser mayor a 0")
+  .max(MAX_AMOUNT, "Monto demasiado alto");
+
+const paymentMethodSchema = z.enum(PAYMENT_METHODS, {
+  error: "Elegí un medio de pago",
+});
+
+const paymentNote = z
+  .string()
+  .trim()
+  .max(500, "Máximo 500 caracteres")
+  .transform((v) => (v === "" ? "Pago" : v));
+
+const chargeDescription = z
+  .string()
+  .trim()
+  .min(1, "Ingresá el concepto")
+  .max(500, "Máximo 500 caracteres");
+
+/** Browser-side form values: inputs are strings; the amount is parsed on submit. */
+export const paymentFormSchema = z.object({
+  movement_date: dateSchema,
+  amount: amountText,
+  payment_method: z
+    .string()
+    .refine((v) => (PAYMENT_METHODS as readonly string[]).includes(v), {
+      message: "Elegí un medio de pago",
+    }),
+  description: z.string().trim().max(500, "Máximo 500 caracteres"),
+});
+export type PaymentFormValues = z.input<typeof paymentFormSchema>;
+
+export const chargeFormSchema = z.object({
+  movement_date: dateSchema,
+  amount: amountText,
+  description: chargeDescription,
+});
+export type ChargeFormValues = z.input<typeof chargeFormSchema>;
+
+/** Server payloads. `registered_by` is never accepted from the client. */
+export const registerPaymentSchema = z.strictObject({
+  patient_id: z.uuid("Paciente inválido"),
+  movement_date: dateSchema,
+  amount: amountNumber,
+  payment_method: paymentMethodSchema,
+  description: paymentNote,
+});
+export type RegisterPaymentPayload = z.input<typeof registerPaymentSchema>;
+
+export const addChargeSchema = z.strictObject({
+  patient_id: z.uuid("Paciente inválido"),
+  movement_date: dateSchema,
+  amount: amountNumber,
+  description: chargeDescription,
+});
+export type AddChargePayload = z.input<typeof addChargeSchema>;
+
+export const patientIdSchema = z.uuid("Paciente inválido");
+
+export type MovementItem = {
+  id: string;
+  movement_date: string;
+  type: "cargo" | "pago";
+  amount: number;
+  payment_method: PaymentMethod | null;
+  description: string;
+  evolution_id: string | null;
+  created_at: string;
+  registered_by: { id: string; full_name: string } | null;
+};
+
+export type AccountSummary = {
+  totalCharges: number;
+  totalPayments: number;
+  /** > 0 the patient owes; < 0 credit in favor. */
+  balance: number;
+};
+
+export type AccountPayload = {
+  /** Logged-in doctor, shown read-only as "Odontóloga que recibe". */
+  currentUser: { id: string; full_name: string };
+  summary: AccountSummary;
+  movements: MovementItem[];
+};

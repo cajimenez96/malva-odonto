@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
+import { billingKeys } from "@/features/billing/queries";
 import { patientKeys } from "@/features/patients/queries";
 
 import {
@@ -38,6 +39,8 @@ function invalidateEvolutionData(
     queryClient.invalidateQueries({ queryKey: evolutionKeys.list(patientId) }),
     queryClient.invalidateQueries({ queryKey: patientKeys.detail(patientId) }),
     queryClient.invalidateQueries({ queryKey: patientKeys.lists() }),
+    // A fee creates a cargo, so the patient's account tab must refresh too.
+    queryClient.invalidateQueries({ queryKey: billingKeys.account(patientId) }),
   ]);
 }
 
