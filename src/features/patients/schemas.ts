@@ -52,3 +52,37 @@ export type CreatedPatient = {
   phone: string;
   dni: string | null;
 };
+
+/** Full filiatory form (RF-10): quick-create rules plus the extra optional fields. */
+export const patientUpdateSchema = quickPatientSchema.extend({
+  health_insurance_number: optionalText,
+  address: optionalText,
+  city: optionalText,
+  alt_phone: z
+    .string()
+    .trim()
+    .max(40, "Máximo 40 caracteres")
+    .transform((v) => (v === "" ? null : v)),
+});
+
+export type PatientFormValues = z.input<typeof patientUpdateSchema>;
+export type PatientUpdateInput = z.output<typeof patientUpdateSchema>;
+
+export const patientIdSchema = z.string().uuid();
+
+/** Full patient row used by the detail view (header + filiatory form). */
+export type PatientDetail = {
+  id: string;
+  last_name: string;
+  first_name: string;
+  phone: string;
+  alt_phone: string | null;
+  dni: string | null;
+  birth_date: string | null;
+  address: string | null;
+  city: string | null;
+  health_insurance: string | null;
+  health_insurance_number: string | null;
+  medical_alerts: string[];
+  balance: number;
+};

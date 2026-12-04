@@ -4,9 +4,13 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
 import {
+  patientIdSchema,
   patientSearchSchema,
+  patientUpdateSchema,
   quickPatientSchema,
   type CreatedPatient,
+  type PatientDetail,
+  type PatientFormValues,
   type PatientListItem,
   type QuickPatientFormValues,
 } from "./schemas";
@@ -94,4 +98,77 @@ export async function createPatient(
   }
 
   return success(data);
+}
+
+const DETAIL_COLUMNS =
+  "id, last_name, first_name, phone, alt_phone, dni, birth_date, address, city, health_insurance, health_insurance_number, medical_alerts";
+
+/** Returns null when the id is invalid or the patient does not exist. */
+export async function fetchPatientDetail(
+  id: string,
+): Promise<ActionResult<PatientDetail | null>> {
+  if (!patientIdSchema.safeParse(id).success) return success(null);
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patients")
+    .select(DETAIL_COLUMNS)
+    .eq("id", id)
+    .maybeSingle();
+  if (error) return failure("No se pudo cargar el paciente");
+  if (!data) return success(null);
+
+  const { data: balanceRow, error: balanceError } = await supabase
+    .from("patient_balances")
+    .select("balance")
+    .eq("patient_id", id)
+    .maybeSingle();
+  if (balanceError) return failure("No se pudo cargar el saldo");
+
+  return success({ ...data, balance: Number(balanceRow?.balance ?? 0) });
+}
+
+export async function getPatient(
+  id: string,
+): Promise<ActionResult<PatientDetail | null>> {
+  return fetchPatientDetail(id);
+}
+
+export async function updatePatient(
+  id: string,
+  input: PatientFormValues,
+): Promise<ActionResult<PatientDetail>> {
+  if (!patientIdSchema.safeParse(id).success) {
+    return failure("Paciente no encontrado");
+  }
+  const parsed = patientUpdateSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(
+      "Revisá los campos marcados",
+      parsed.error.flatten().fieldErrors as Record<string, string[]>,
+    );
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patients")
+    .update({ ...parsed.data, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23505") {
+      return failure("Ya existe un paciente con este DNI", {
+        dni: ["Ya existe un paciente con este DNI"],
+      });
+    }
+    return failure("No se pudieron guardar los datos. Intentá nuevamente.");
+  }
+  if (!data) return failure("Paciente no encontrado");
+
+  const detail = await fetchPatientDetail(id);
+  if (!detail.ok) return failure(detail.error);
+  if (!detail.data) return failure("Paciente no encontrado");
+  return success(detail.data);
 }

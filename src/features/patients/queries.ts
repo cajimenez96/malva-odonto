@@ -2,13 +2,23 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createPatient, listPatients } from "./actions";
-import type { QuickPatientFormValues } from "./schemas";
+import {
+  createPatient,
+  getPatient,
+  listPatients,
+  updatePatient,
+} from "./actions";
+import type {
+  PatientDetail,
+  PatientFormValues,
+  QuickPatientFormValues,
+} from "./schemas";
 
 export const patientKeys = {
   all: ["patients"] as const,
   lists: () => [...patientKeys.all, "list"] as const,
   list: (search: string) => [...patientKeys.lists(), search] as const,
+  detail: (id: string) => [...patientKeys.all, "detail", id] as const,
 };
 
 export function usePatients(search: string) {
@@ -30,6 +40,33 @@ export function useCreatePatient() {
     mutationFn: (values: QuickPatientFormValues) => createPatient(values),
     onSuccess: (result) => {
       if (result.ok) {
+        return queryClient.invalidateQueries({ queryKey: patientKeys.lists() });
+      }
+    },
+  });
+}
+
+export function usePatient(id: string, initialData: PatientDetail) {
+  return useQuery({
+    queryKey: patientKeys.detail(id),
+    queryFn: async () => {
+      const result = await getPatient(id);
+      if (!result.ok) throw new Error(result.error);
+      if (!result.data) throw new Error("Paciente no encontrado");
+      return result.data;
+    },
+    initialData,
+  });
+}
+
+/** Resolves with the full ActionResult so the form can map fieldErrors. */
+export function useUpdatePatient(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (values: PatientFormValues) => updatePatient(id, values),
+    onSuccess: (result) => {
+      if (result.ok) {
+        queryClient.setQueryData(patientKeys.detail(id), result.data);
         return queryClient.invalidateQueries({ queryKey: patientKeys.lists() });
       }
     },

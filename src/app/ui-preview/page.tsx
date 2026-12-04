@@ -217,7 +217,7 @@ export default function UiPreviewPage() {
 
       <Section title="Tabs, tabla y card">
         <Tabs defaultValue="historia">
-          <TabsList className="max-w-full overflow-x-auto">
+          <TabsList>
             <TabsTrigger value="historia" className="px-4">
               Historia Clínica
             </TabsTrigger>
