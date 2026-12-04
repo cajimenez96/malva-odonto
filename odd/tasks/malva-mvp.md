@@ -38,7 +38,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T10 · S10 · delegated · done (Haiku PASS 5/5 incl. forged doctor_id replay rejected) · Risk: item 2 (server-side ownership)
 - [x] T11 · S11 · delegated · done (UI read-only + server 0-rows detection + RLS; writer and Haiku forged-request tests PASS; Haiku 8/8) · Risk: item 2 (RLS/permissions)
 - [x] T12 · S12 · delegated · done (parent fix: tool no longer resets on same-patient refetch; Haiku PASS 6/6)
-- [ ] T13 · S13 · delegated · Risk: item 2 (RLS ownership)
+- [x] T13 · S13 · delegated · done (atomic RPC create_evolution_with_charge, SECURITY INVOKER; parent revoked anon EXECUTE; Haiku PASS 9/9) · Risk: item 2 (RLS ownership)
 - [ ] T14 · S14 · delegated · Risk: item 2 (private files, signed URLs)
 - [ ] T15 · S15 · delegated
 - [ ] T16 · S16 · delegated · Risk: item 5 (deploy) · needs Vercel access from user

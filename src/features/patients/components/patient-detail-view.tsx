@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { EvolutionsTab } from "@/features/evolutions/components/evolutions-tab";
 import { Odontogram } from "@/features/odontogram/components/odontogram";
 import { useOdontogramUnsaved } from "@/features/odontogram/use-unsaved-warning";
 
@@ -86,7 +87,10 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
         <TabsContent value="odontograma" className="pt-2">
           <Odontogram patientId={patient.id} />
         </TabsContent>
-        {TABS.slice(2).map((t) => (
+        <TabsContent value="evoluciones">
+          <EvolutionsTab patientId={patient.id} />
+        </TabsContent>
+        {TABS.slice(3).map((t) => (
           <TabsContent key={t.value} value={t.value}>
             <ComingSoon />
           </TabsContent>

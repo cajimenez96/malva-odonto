@@ -225,7 +225,28 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "get_my_role":
+            "create_evolution_with_charge":
+{ Args: { "p_evolution_date": string,"p_fee": number,"p_lesion_location": string,"p_observations": string,"p_patient_id": string,"p_rx_notes": string,"p_tooth_number": string,"p_treatment": string }; Returns: {
+              "appointment_id": string | null,
+"created_at": string,
+"doctor_id": string,
+"evolution_date": string,
+"id": string,
+"lesion_location": string | null,
+"observations": string | null,
+"patient_id": string,
+"rx_notes": string | null,
+"tooth_number": string | null,
+"treatment": string,
+"updated_at": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "clinical_evolutions"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"get_my_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
                            }
           }
