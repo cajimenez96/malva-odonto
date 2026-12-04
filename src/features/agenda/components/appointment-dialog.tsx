@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
@@ -15,20 +16,34 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { QuickPatientForm } from "@/features/patients/components/quick-patient-form";
 import { cn } from "@/lib/utils";
 
-import { useCreateAppointment } from "../queries";
 import {
+  useCreateAppointment,
+  useDeleteAppointment,
+  useUpdateAppointment,
+} from "../queries";
+import {
+  APPOINTMENT_STATUSES,
   appointmentFormSchema,
   DEFAULT_DURATION_MINUTES,
   MAX_DURATION_MINUTES,
   toStartTimeIso,
   type AppointmentFormValues,
+  type AppointmentStatus,
   type PickedPatient,
 } from "../schemas";
 import { PatientPicker } from "./patient-picker";
+import { statusLabel } from "./status-chip";
 
 const DURATION_CHOICES = [15, 30, 45, 60] as const;
 
@@ -39,18 +54,21 @@ export type AppointmentInitialValues = Partial<
 > & {
   /** Preselected patient (create from a patient screen, or edit mode). */
   patient?: PickedPatient | null;
+  /** Current status (edit mode). */
+  status?: AppointmentStatus;
 };
 
 export type AppointmentDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** "edit" is reserved for MAL-11 (the form is ready, the update action is not). */
   mode: AppointmentDialogMode;
   initialValues?: AppointmentInitialValues;
-  /** Required in edit mode (MAL-11). */
+  /** Required in edit mode. */
   appointmentId?: string;
-  /** Read-only "Profesional" shown in the dialog. */
+  /** "Profesional" shown in the dialog (owner of the appointment in edit mode). */
   doctorName: string;
+  /** Edit mode on another doctor's appointment: no inputs, no save/delete/status. */
+  readOnly?: boolean;
 };
 
 /**
@@ -64,18 +82,25 @@ export function AppointmentDialog({
   initialValues,
   appointmentId,
   doctorName,
+  readOnly = false,
 }: AppointmentDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>
-            {mode === "create" ? "Nuevo turno" : "Editar turno"}
+            {mode === "create"
+              ? "Nuevo turno"
+              : readOnly
+                ? "Detalle del turno"
+                : "Editar turno"}
           </DialogTitle>
           <DialogDescription>
             {mode === "create"
               ? "Elegí el paciente, el horario y la duración."
-              : "Modificá los datos del turno."}
+              : readOnly
+                ? "Podés ver los datos, pero no modificarlos."
+                : "Modificá los datos del turno."}
           </DialogDescription>
         </DialogHeader>
         {open ? (
@@ -84,6 +109,7 @@ export function AppointmentDialog({
             initialValues={initialValues}
             appointmentId={appointmentId}
             doctorName={doctorName}
+            readOnly={readOnly}
             onClose={() => onOpenChange(false)}
           />
         ) : null}
@@ -95,12 +121,22 @@ export function AppointmentDialog({
 function AppointmentFormBody({
   mode,
   initialValues,
+  appointmentId,
   doctorName,
+  readOnly = false,
   onClose,
 }: Omit<AppointmentDialogProps, "open" | "onOpenChange"> & {
   onClose: () => void;
 }) {
-  const mutation = useCreateAppointment();
+  const createMutation = useCreateAppointment();
+  const updateMutation = useUpdateAppointment();
+  const deleteMutation = useDeleteAppointment();
+  const mutation = mode === "edit" ? updateMutation : createMutation;
+  const [status, setStatus] = useState<AppointmentStatus>(
+    initialValues?.status ?? "pendiente",
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [patient, setPatient] = useState<PickedPatient | null>(
     initialValues?.patient ?? null,
   );
@@ -134,28 +170,10 @@ function AppointmentFormBody({
     if (p) clearErrors("patient_id");
   };
 
-  const onSubmit = handleSubmit(async (values) => {
-    const startTime = toStartTimeIso(values.date, values.time);
-    if (!startTime) {
-      setError("time", { message: "Fecha u hora inválida" });
-      return;
-    }
-    if (mode === "edit") {
-      // MAL-11 plugs the update mutation here.
-      setError("root", { message: "La edición todavía no está disponible" });
-      return;
-    }
-    const result = await mutation.mutateAsync({
-      patient_id: values.patient_id,
-      start_time: startTime,
-      duration_minutes: values.duration_minutes,
-      notes: values.notes,
-    });
-    if (result.ok) {
-      toast.success("Turno creado");
-      onClose();
-      return;
-    }
+  const mapServerErrors = (result: {
+    error: string;
+    fieldErrors?: Record<string, string[]>;
+  }) => {
     const fieldMap = {
       patient_id: "patient_id",
       start_time: "time",
@@ -171,7 +189,59 @@ function AppointmentFormBody({
       }
     }
     if (!mapped) setError("root", { message: result.error });
+  };
+
+  const onSubmit = handleSubmit(async (values) => {
+    const startTime = toStartTimeIso(values.date, values.time);
+    if (!startTime) {
+      setError("time", { message: "Fecha u hora inválida" });
+      return;
+    }
+    if (mode === "edit") {
+      if (!appointmentId || readOnly) return;
+      const updated = await updateMutation.mutateAsync({
+        id: appointmentId,
+        payload: {
+          start_time: startTime,
+          duration_minutes: values.duration_minutes,
+          notes: values.notes,
+          status,
+        },
+      });
+      if (updated.ok) {
+        toast.success("Turno actualizado");
+        onClose();
+        return;
+      }
+      mapServerErrors(updated);
+      return;
+    }
+    const result = await createMutation.mutateAsync({
+      patient_id: values.patient_id,
+      start_time: startTime,
+      duration_minutes: values.duration_minutes,
+      notes: values.notes,
+    });
+    if (result.ok) {
+      toast.success("Turno creado");
+      onClose();
+      return;
+    }
+    mapServerErrors(result);
   });
+
+  const onDelete = async () => {
+    if (!appointmentId || readOnly) return;
+    setDeleteError(null);
+    const result = await deleteMutation.mutateAsync(appointmentId);
+    if (result.ok) {
+      toast.success("Turno eliminado");
+      onClose();
+      return;
+    }
+    setConfirmingDelete(false);
+    setDeleteError(result.error);
+  };
 
   if (creatingPatient) {
     return (
@@ -194,97 +264,155 @@ function AppointmentFormBody({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="patient-search">Paciente *</Label>
-        <PatientPicker
-          value={patient}
-          onChange={selectPatient}
-          onCreateRequested={() => setCreatingPatient(true)}
-          invalid={!!errors.patient_id}
-        />
-        {fieldError(errors.patient_id?.message)}
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="appointment-date">Fecha *</Label>
-          <Input
-            id="appointment-date"
-            type="date"
-            aria-invalid={!!errors.date}
-            {...register("date")}
-          />
-          {fieldError(errors.date?.message)}
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="appointment-time">Hora *</Label>
-          <Input
-            id="appointment-time"
-            type="time"
-            step={900}
-            aria-invalid={!!errors.time}
-            {...register("time")}
-          />
-          {fieldError(errors.time?.message)}
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="appointment-duration">Duración (minutos) *</Label>
-        <div
-          role="group"
-          aria-label="Duraciones rápidas"
-          className="flex flex-wrap gap-2"
+      {readOnly && (
+        <p
+          role="note"
+          className="rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground"
         >
-          {DURATION_CHOICES.map((minutes) => (
-            <Button
-              key={minutes}
-              type="button"
-              variant={duration === minutes ? "default" : "outline"}
-              aria-pressed={duration === minutes}
-              className="h-11 min-w-16 flex-1 sm:flex-none"
-              onClick={() =>
-                setValue("duration_minutes", minutes, { shouldValidate: true })
-              }
-            >
-              {minutes} min
-            </Button>
-          ))}
+          Turno de {doctorName} — solo lectura
+        </p>
+      )}
+      {mode === "edit" ? (
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Paciente</span>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-sm" data-testid="patient-name">
+              {patient ? `${patient.last_name}, ${patient.first_name}` : ""}
+            </span>
+            {patient && (
+              <Link
+                href={`/pacientes/${patient.id}`}
+                className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+              >
+                Ir a ficha del paciente
+              </Link>
+            )}
+          </div>
         </div>
-        <Controller
-          control={control}
-          name="duration_minutes"
-          render={({ field }) => (
-            <Input
-              id="appointment-duration"
-              type="number"
-              inputMode="numeric"
-              min={1}
-              max={MAX_DURATION_MINUTES}
-              step={5}
-              aria-invalid={!!errors.duration_minutes}
-              className={cn("sm:max-w-40")}
-              name={field.name}
-              ref={field.ref}
-              onBlur={field.onBlur}
-              value={Number.isNaN(field.value) ? "" : field.value}
-              onChange={(e) => field.onChange(e.target.valueAsNumber)}
-            />
-          )}
-        />
-        {fieldError(errors.duration_minutes?.message)}
-      </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="patient-search">Paciente *</Label>
+          <PatientPicker
+            value={patient}
+            onChange={selectPatient}
+            onCreateRequested={() => setCreatingPatient(true)}
+            invalid={!!errors.patient_id}
+          />
+          {fieldError(errors.patient_id?.message)}
+        </div>
+      )}
 
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="appointment-notes">Notas</Label>
-        <Textarea
-          id="appointment-notes"
-          rows={3}
-          aria-invalid={!!errors.notes}
-          {...register("notes")}
-        />
-        {fieldError(errors.notes?.message)}
-      </div>
+      <fieldset
+        disabled={readOnly}
+        className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="appointment-date">Fecha *</Label>
+            <Input
+              id="appointment-date"
+              type="date"
+              aria-invalid={!!errors.date}
+              {...register("date")}
+            />
+            {fieldError(errors.date?.message)}
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="appointment-time">Hora *</Label>
+            <Input
+              id="appointment-time"
+              type="time"
+              step={900}
+              aria-invalid={!!errors.time}
+              {...register("time")}
+            />
+            {fieldError(errors.time?.message)}
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="appointment-duration">Duración (minutos) *</Label>
+          <div
+            role="group"
+            aria-label="Duraciones rápidas"
+            className="flex flex-wrap gap-2"
+          >
+            {DURATION_CHOICES.map((minutes) => (
+              <Button
+                key={minutes}
+                type="button"
+                variant={duration === minutes ? "default" : "outline"}
+                aria-pressed={duration === minutes}
+                className="h-11 min-w-16 flex-1 sm:flex-none"
+                onClick={() =>
+                  setValue("duration_minutes", minutes, {
+                    shouldValidate: true,
+                  })
+                }
+              >
+                {minutes} min
+              </Button>
+            ))}
+          </div>
+          <Controller
+            control={control}
+            name="duration_minutes"
+            render={({ field }) => (
+              <Input
+                id="appointment-duration"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={MAX_DURATION_MINUTES}
+                step={5}
+                aria-invalid={!!errors.duration_minutes}
+                className={cn("sm:max-w-40")}
+                name={field.name}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                value={Number.isNaN(field.value) ? "" : field.value}
+                onChange={(e) => field.onChange(e.target.valueAsNumber)}
+              />
+            )}
+          />
+          {fieldError(errors.duration_minutes?.message)}
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="appointment-notes">Notas</Label>
+          <Textarea
+            id="appointment-notes"
+            rows={3}
+            aria-invalid={!!errors.notes}
+            {...register("notes")}
+          />
+          {fieldError(errors.notes?.message)}
+        </div>
+
+        {mode === "edit" && !readOnly && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="appointment-status">Estado</Label>
+            <Select
+              value={status}
+              onValueChange={(v) => setStatus(v as AppointmentStatus)}
+            >
+              <SelectTrigger
+                id="appointment-status"
+                className="w-full sm:max-w-56"
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {APPOINTMENT_STATUSES.map((value) => (
+                  <SelectItem key={value} value={value}>
+                    {statusLabel(value)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+      </fieldset>
 
       <p className="text-sm text-muted-foreground">
         Profesional:{" "}
@@ -298,19 +426,73 @@ function AppointmentFormBody({
           {errors.root.message}
         </p>
       )}
+      {deleteError && (
+        <p role="alert" className="text-sm text-destructive">
+          {deleteError}
+        </p>
+      )}
 
-      <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-        <Button type="button" variant="outline" onClick={onClose}>
-          Cancelar
-        </Button>
-        <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending
-            ? "Guardando..."
-            : mode === "create"
-              ? "Crear turno"
-              : "Guardar cambios"}
-        </Button>
-      </div>
+      {readOnly ? (
+        <div className="flex justify-end">
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cerrar
+          </Button>
+        </div>
+      ) : confirmingDelete ? (
+        <div
+          role="alertdialog"
+          aria-label="Confirmar eliminación"
+          className="flex flex-col gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-3"
+        >
+          <p className="text-sm font-medium">
+            ¿Eliminar este turno? Esta acción no se puede deshacer.
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={deleteMutation.isPending}
+              onClick={() => setConfirmingDelete(false)}
+            >
+              No, volver
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={deleteMutation.isPending}
+              onClick={onDelete}
+            >
+              {deleteMutation.isPending ? "Eliminando..." : "Sí, eliminar"}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          {mode === "edit" && (
+            <Button
+              type="button"
+              variant="destructive"
+              className="sm:mr-auto"
+              onClick={() => {
+                setDeleteError(null);
+                setConfirmingDelete(true);
+              }}
+            >
+              Eliminar turno
+            </Button>
+          )}
+          <Button type="button" variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button type="submit" disabled={mutation.isPending}>
+            {mutation.isPending
+              ? "Guardando..."
+              : mode === "create"
+                ? "Crear turno"
+                : "Guardar cambios"}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }

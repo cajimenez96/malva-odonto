@@ -78,6 +78,28 @@ export const createAppointmentSchema = z.strictObject({
 });
 export type CreateAppointmentPayload = z.input<typeof createAppointmentSchema>;
 
+export const APPOINTMENT_STATUSES = [
+  "pendiente",
+  "confirmado",
+  "atendido",
+  "ausente",
+  "cancelado",
+] as const satisfies readonly AppointmentStatus[];
+
+/**
+ * Update payload. Strict: `doctor_id`, `created_by` and `patient_id` are never accepted
+ * from the client (ownership is enforced server-side + RLS).
+ */
+export const updateAppointmentSchema = z.strictObject({
+  start_time: z.iso.datetime({ offset: true, error: "Fecha u hora inválida" }),
+  duration_minutes: durationSchema,
+  notes: notesSchema.transform((v) => (v === "" ? null : v)),
+  status: z.enum(APPOINTMENT_STATUSES, { error: "Estado inválido" }),
+});
+export type UpdateAppointmentPayload = z.input<typeof updateAppointmentSchema>;
+
+export const appointmentIdSchema = z.uuid("Turno inválido");
+
 /** Builds the ISO instant from the browser's local date ("yyyy-MM-dd") and time ("HH:mm"). */
 export function toStartTimeIso(date: string, time: string): string | null {
   const d = new Date(`${date}T${time}`);

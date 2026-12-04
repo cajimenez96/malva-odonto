@@ -2,13 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addMinutes, format, startOfDay } from "date-fns";
-import { toast } from "sonner";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { MOBILE_BREAKPOINT_QUERY } from "../config";
+import type { AgendaAppointment } from "../schemas";
 import { formatRangeLabel, getRange, getVisibleDays } from "../date-utils";
 import { useAppointments, useDoctors } from "../queries";
 import { useAgendaStore } from "../store";
@@ -24,11 +24,6 @@ function nextHalfHour(now: Date): Date {
   const start = startOfDay(now);
   const minutes = Math.floor((now.getTime() - start.getTime()) / 60000);
   return addMinutes(start, (Math.floor(minutes / 30) + 1) * 30);
-}
-
-// Extension point for MAL-11 (view/edit): replace this handler.
-function handleAppointmentClick() {
-  toast.info("Próximamente: detalle del turno");
 }
 
 function GridSkeleton() {
@@ -77,18 +72,53 @@ function AgendaContent() {
 
   const [dialog, setDialog] = useState<{
     open: boolean;
+    mode: "create" | "edit";
     initialValues: AppointmentInitialValues;
-  }>({ open: false, initialValues: {} });
+    appointmentId?: string;
+    doctorName?: string;
+    readOnly: boolean;
+  }>({ open: false, mode: "create", initialValues: {}, readOnly: false });
 
   const openCreate = useCallback((start: Date) => {
     setDialog({
       open: true,
+      mode: "create",
+      readOnly: false,
       initialValues: {
         date: format(start, "yyyy-MM-dd"),
         time: format(start, "HH:mm"),
       },
     });
   }, []);
+
+  const currentUserId = data?.currentUserId;
+  const openEdit = useCallback(
+    (appointment: AgendaAppointment) => {
+      const start = new Date(appointment.start_time);
+      setDialog({
+        open: true,
+        mode: "edit",
+        appointmentId: appointment.id,
+        doctorName: appointment.doctor.full_name,
+        readOnly: appointment.doctor_id !== currentUserId,
+        initialValues: {
+          date: format(start, "yyyy-MM-dd"),
+          time: format(start, "HH:mm"),
+          duration_minutes: appointment.duration_minutes,
+          notes: appointment.notes ?? "",
+          status: appointment.status,
+          patient: {
+            id: appointment.patient.id,
+            first_name: appointment.patient.first_name,
+            last_name: appointment.patient.last_name,
+            phone: "",
+            dni: null,
+          },
+        },
+      });
+    },
+    [currentUserId],
+  );
 
   const appointments = useMemo(() => {
     if (!data) return [];
@@ -135,16 +165,22 @@ function AgendaContent() {
             days={days}
             appointments={appointments}
             onSlotClick={openCreate}
-            onAppointmentClick={handleAppointmentClick}
+            onAppointmentClick={openEdit}
           />
         </div>
       )}
       <AppointmentDialog
         open={dialog.open}
         onOpenChange={(open) => setDialog((d) => ({ ...d, open }))}
-        mode="create"
+        mode={dialog.mode}
         initialValues={dialog.initialValues}
-        doctorName={data?.currentUserName ?? ""}
+        appointmentId={dialog.appointmentId}
+        readOnly={dialog.readOnly}
+        doctorName={
+          dialog.mode === "edit"
+            ? (dialog.doctorName ?? "")
+            : (data?.currentUserName ?? "")
+        }
       />
     </>
   );

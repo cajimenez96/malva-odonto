@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 
 import { getCurrentProfile } from "../auth/queries";
 import {
+  appointmentIdSchema,
   appointmentRangeSchema,
   createAppointmentSchema,
+  updateAppointmentSchema,
   type AgendaAppointment,
   type AgendaDoctor,
   type AppointmentRange,
@@ -109,4 +111,82 @@ export async function createAppointment(
   }
 
   return success({ id: data.id });
+}
+
+const FORBIDDEN_MESSAGE = "No tenés permiso para modificar este turno";
+
+/**
+ * Updates date/time, duration, notes and status. Ownership is enforced by RLS (a doctor can
+ * only update own appointments). RLS filters rows silently, so "0 rows affected" is treated
+ * as a permission failure instead of trusting the UI.
+ */
+export async function updateAppointment(
+  id: string,
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  const parsedId = appointmentIdSchema.safeParse(id);
+  if (!parsedId.success) return failure("Turno inválido");
+
+  const parsed = updateAppointmentSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(
+      "Revisá los datos del turno",
+      z.flattenError(parsed.error).fieldErrors,
+    );
+  }
+
+  const profile = await getCurrentProfile();
+  if (!profile) return failure("Sesión no válida");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appointments")
+    .update({
+      start_time: parsed.data.start_time,
+      duration_minutes: parsed.data.duration_minutes,
+      notes: parsed.data.notes,
+      status: parsed.data.status,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", parsedId.data)
+    .select("id");
+
+  if (error) {
+    if (error.code === "42501") return failure(FORBIDDEN_MESSAGE);
+    if (error.code === "23514") {
+      return failure("La duración del turno no es válida", {
+        duration_minutes: ["La duración del turno no es válida"],
+      });
+    }
+    return failure("No se pudo actualizar el turno. Intentá de nuevo");
+  }
+  if (!data || data.length === 0) return failure(FORBIDDEN_MESSAGE);
+
+  return success({ id: data[0].id });
+}
+
+/** Deletes an appointment. Same RLS / "0 rows affected" handling as `updateAppointment`. */
+export async function deleteAppointment(
+  id: string,
+): Promise<ActionResult<{ id: string }>> {
+  const parsedId = appointmentIdSchema.safeParse(id);
+  if (!parsedId.success) return failure("Turno inválido");
+
+  const profile = await getCurrentProfile();
+  if (!profile) return failure("Sesión no válida");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("appointments")
+    .delete()
+    .eq("id", parsedId.data)
+    .select("id");
+
+  if (error) {
+    if (error.code === "42501") return failure(FORBIDDEN_MESSAGE);
+    return failure("No se pudo eliminar el turno. Intentá de nuevo");
+  }
+  if (!data || data.length === 0) return failure(FORBIDDEN_MESSAGE);
+
+  return success({ id: data[0].id });
 }

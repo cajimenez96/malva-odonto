@@ -2,8 +2,18 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { createAppointment, listAppointments, listDoctors } from "./actions";
-import type { AppointmentRange, CreateAppointmentPayload } from "./schemas";
+import {
+  createAppointment,
+  deleteAppointment,
+  listAppointments,
+  listDoctors,
+  updateAppointment,
+} from "./actions";
+import type {
+  AppointmentRange,
+  CreateAppointmentPayload,
+  UpdateAppointmentPayload,
+} from "./schemas";
 
 export const agendaKeys = {
   all: ["agenda"] as const,
@@ -43,6 +53,40 @@ export function useCreateAppointment() {
   return useMutation({
     mutationFn: (payload: CreateAppointmentPayload) =>
       createAppointment(payload),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return queryClient.invalidateQueries({
+          queryKey: agendaKeys.appointments(),
+        });
+      }
+    },
+  });
+}
+
+export function useUpdateAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: UpdateAppointmentPayload;
+    }) => updateAppointment(id, payload),
+    onSuccess: (result) => {
+      if (result.ok) {
+        return queryClient.invalidateQueries({
+          queryKey: agendaKeys.appointments(),
+        });
+      }
+    },
+  });
+}
+
+export function useDeleteAppointment() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteAppointment(id),
     onSuccess: (result) => {
       if (result.ok) {
         return queryClient.invalidateQueries({
