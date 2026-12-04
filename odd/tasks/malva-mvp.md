@@ -26,7 +26,8 @@ Each spec is the matching story in `Planning.md`, verbatim and authoritative (HU
 Route policy (user decision, L2): Opus orchestrates; development by Sonnet subagents; tests by Haiku subagents.
 
 - [x] T1 · S1 · delegated (Sonnet writer, Haiku tests) · done (dev-server check pending on user machine, see L6) · commit: see L7
-- [ ] T2 · S2 · delegated · needs Supabase project + credentials from user
+- [x] T1b · S1 (L8) · delegated · `dev:poll` script + Tailwind via @tailwindcss/postcss (turbopack loader removed) · done · Risk: item 5 (build config) · evidence: CSS proofs on dev:poll and next build
+- [ ] T2 · S2 · delegated · LOCAL Supabase (CLI + Docker) per L8/L9; cloud project later at T16
 - [ ] T3 · S3 · delegated · needs ImageKit credentials from user
 - [ ] T4 · S4 · delegated
 - [ ] T5 · S5 · delegated
@@ -50,4 +51,6 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - L5: `git init` (main), remote origin added (no fetch/push), working branch `feat/malva-mvp`. Push/PR remain user decisions.
 - L6 (T1 evidence): Next.js 16.5.0 + React 19.3.1, Tailwind 4.3.3 (@tailwindcss/turbopack). typecheck = `next typegen && tsc --noEmit` (Next 16 LayoutProps needs typegen). Haiku tests: criteria PASS, build PASS (no warnings), wrong-path TS error blocks build PASS, lint PASS, format:check PASS. `npm run dev` FAIL in this agent environment: Turbopack "unable to start FSEvent stream"; webpack watcher "EMFILE: too many open files, watch" (launchctl maxfiles soft 256). Reproduced outside sandbox. App itself verified: `next start` → HTTP 200 with "Malva Odontología" and lang="es"; `WATCHPACK_POLLING=true next dev --webpack` → HTTP 200, no errors. Pending: user runs `npm run dev` in own terminal.
 - L7: T1 committed on feat/malva-mvp.
-- Next: T2 (MAL-02) needs Supabase project URL + anon key + service role key (or DB access) from user.
+- L8 (2026-12-04, user): "el error que tienes es algo de mi pc, necesito reiniciar sin embargo no puedo hacerlo ya que perdere esta sesion. Por lo que necesito que sigas trabajando con el comando WATCHPACK_POLLING=true npx next dev --webpack. No tengo un proyecto en supabase de momento, por lo que trabajaremos localmente. Crea una base de datos local que emule supabase o neon"
+- L9: Decision: local Supabase via Supabase CLI (npm devDependency) + Docker Desktop (29.5.2), excluding unused services (disk: ~12 GiB free). Tailwind is wired only for Turbopack (next.config turbopack rule) → T1b makes it work under webpack for `dev:poll`.
+- Next: T1b (dev env) then T2 (MAL-02, local).
