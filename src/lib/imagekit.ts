@@ -16,6 +16,11 @@ export interface ImageKitServer {
 
 let cached: ImageKitServer | undefined;
 
+/** True when all ImageKit env vars are present (never throws). */
+export function isImageKitConfigured(): boolean {
+  return REQUIRED_ENV.every((name) => Boolean(process.env[name]));
+}
+
 /**
  * Lazy ImageKit accessor. Env vars are read at call time (never at import or
  * build time), so the app builds and runs without ImageKit credentials.

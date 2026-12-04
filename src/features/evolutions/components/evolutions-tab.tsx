@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 
+import { PatientFilesGallery } from "@/features/files/components/patient-files-gallery";
+
 import { useEvolutions } from "../queries";
 import { EvolutionEntry } from "./evolution-entry";
 import { EvolutionForm } from "./evolution-form";
@@ -17,8 +19,7 @@ export function EvolutionsTab({ patientId }: { patientId: string }) {
 
   return (
     <div className="flex flex-col gap-4 pt-2">
-      {/* MAL-14: RX gallery slot (patient files upload and viewer). */}
-      <div data-slot="rx-gallery" />
+      <PatientFilesGallery patientId={patientId} />
 
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Evoluciones clínicas</h2>
