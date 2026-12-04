@@ -1,0 +1,203 @@
+# Planificación Scrum / Kanban — Malva Odontología
+
+## Estructura del Tablero (Linear / Kanban)
+
+* **Estados:** `Backlog` → `Todo` → `In Progress` → `In Review (Pruebas)` → `Done`
+* **Etiquetas sugeridas:** `setup`, `ui`, `db`, `auth`, `agenda`, `pacientes`, `odontograma`, `rx`, `cuenta-corriente`, `infra`
+* **Prioridades:** `Urgent` (bloqueante), `High` (core MVP), `Medium` (flujo secundario), `Low` (pulido)
+
+---
+
+## Épica 0: Setup, Infraestructura y Base de Datos
+
+### `MAL-01` — Inicialización del proyecto Next.js y estructura base
+* **HU:** Como **desarrollador**, quiero **inicializar el repositorio con Next.js (`@latest`), TypeScript, Tailwind CSS y la estructura feature-based**, para **tener una base ordenada y lista para escalar**.
+* **Criterios de aceptación:**
+  * Proyecto creado con App Router, TypeScript estricto y ESLint/Prettier configurados.
+  * Dependencias instaladas: `@tanstack/react-query`, `zustand`, `react-hook-form`, `zod`, `@hookform/resolvers`, `lucide-react`, `date-fns`.
+  * Carpetas creadas: `src/features/*`, `src/lib/*`, `src/types/*`, `src/components/ui`.
+  * Providers globales (`QueryClientProvider`) montados en `src/app/layout.tsx`.
+* **Pruebas manuales:**
+  * **Happy Path:** Ejecutar `npm run dev` y `npm run build`; la app levanta en `localhost:3000` sin errores de compilación ni warnings de hidratación.
+  * **Wrong Path:** Introducir un error de tipado intencional y correr `npm run build`; verificar que TypeScript bloquee el build.
+
+### `MAL-02` — Configuración de Supabase, esquema SQL y políticas RLS
+* **HU:** Como **desarrollador**, quiero **crear el proyecto en Supabase, ejecutar las migraciones del esquema SQL y aplicar las políticas RLS**, para **persistir los datos con seguridad a nivel de fila desde el día 1**.
+* **Criterios de aceptación:**
+  * Tablas creadas: `profiles`, `patients`, `appointments`, `odontograms`, `clinical_evolutions`, `patient_files`, `account_movements` y vista `patient_balances`.
+  * RLS habilitado en todas las tablas con la función `get_my_role()` y las políticas definidas en `Architecture.md`.
+  * Registro público (`/signup`) deshabilitado en Supabase Auth; 2 cuentas de prueba (`odontologa`) creadas manualmente con sus `profiles`.
+  * Tipos generados en `src/types/database.types.ts` y clientes `@supabase/ssr` (`client.ts`, `server.ts`, `middleware.ts`) configurados.
+* **Pruebas manuales:**
+  * **Happy Path:** Consultar `profiles` autenticado como Doctora A; devuelve las 2 doctoras activas.
+  * **Wrong Path:** Intentar consultar `patients` o `appointments` con la clave `anon` sin sesión activa; Supabase debe devolver array vacío o error de permisos.
+
+### `MAL-03` — Configuración de ImageKit y endpoint `/api/health`
+* **HU:** Como **desarrollador**, quiero **configurar el SDK de ImageKit en servidor y crear el endpoint `GET /api/health`**, para **manejar archivos privados de RX y evitar la pausa de Supabase por inactividad**.
+* **Criterios de aceptación:**
+  * Variables de entorno configuradas (`IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`).
+  * `src/lib/imagekit.ts` instanciado solo en entorno servidor.
+  * `GET /api/health` ejecuta una consulta mínima a Supabase y responde `200 OK` con `{ status: "ok", timestamp }`.
+* **Pruebas manuales:**
+  * **Happy Path:** Llamar a `GET /api/health` desde navegador o Postman; retorna HTTP `200` y JSON válido.
+  * **Wrong Path:** Corromper temporalmente la URL de Supabase en `.env.local` y llamar a `/api/health`; debe responder HTTP `500` con `{ status: "error" }`.
+
+---
+
+## Épica 1: Design System (shadcn/ui), Estilos y Autenticación
+
+### `MAL-04` — Instalación de shadcn/ui y paleta de estilos Malva
+* **HU:** Como **odontóloga**, quiero **una interfaz limpia, legible y con la identidad visual de Malva**, para **trabajar muchas horas en consultorio sin fatiga visual**.
+* **Criterios de aceptación:**
+  * `shadcn/ui` inicializado en el proyecto.
+  * Variables CSS en `globals.css` ajustadas a la identidad clínica de Malva (tonos verde salvia/malva suaves, alto contraste en textos, estados semánticos claros para alertas médicas y deuda).
+  * Componentes base instalados y estilizados: `button`, `input`, `label`, `card`, `dialog`, `sheet`, `select`, `textarea`, `checkbox`, `badge`, `tabs`, `table`, `sonner` (toasts), `calendar`, `popover`, `skeleton`, `dropdown-menu`, `alert`.
+* **Pruebas manuales:**
+  * **Happy Path:** Renderizar una vista de prueba con botones, inputs, modales y toasts; verificar consistencia visual en desktop (1366px+) y mobile (375px).
+  * **Wrong Path:** Probar navegación con teclado (`Tab` y `Esc`) en `Dialog` y `Select`; los focos deben ser visibles y el modal debe cerrarse con `Esc`.
+
+### `MAL-05` — Login, Middleware de protección de rutas y Layout principal
+* **HU:** Como **odontóloga**, quiero **iniciar y cerrar sesión de forma segura y navegar por un menú lateral simple**, para **acceder rápidamente a la agenda y a los pacientes**.
+* **Criterios de aceptación:**
+  * Pantalla `/login` con formulario validado con Zod (email + contraseña).
+  * `middleware.ts` protege todas las rutas `/(dashboard)/*` y `/api/*` (excepto `/api/health`).
+  * Layout `/(dashboard)/layout.tsx` con Sidebar responsive (links: `Agenda`, `Pacientes`), indicador de doctora logueada (nombre + color) y botón `Cerrar sesión`.
+* **Pruebas manuales:**
+  * **Happy Path:** Iniciar sesión con credenciales válidas → redirige a `/agenda`, muestra el nombre de la doctora en el header y permite cerrar sesión volviendo a `/login`.
+  * **Wrong Path:**
+    * Ingresar contraseña incorrecta → muestra mensaje de error claro sin recargar la página.
+    * Intentar entrar a `/pacientes` sin sesión → redirige automáticamente a `/login`.
+
+---
+
+## Épica 2: Pacientes e Historia Clínica Compartida
+
+### `MAL-06` — Listado, buscador instantáneo y alta rápida de pacientes
+* **HU:** Como **odontóloga**, quiero **buscar pacientes por nombre, apellido o DNI y dar de alta nuevos con datos mínimos**, para **no perder tiempo cargando formularios largos al dar un turno**.
+* **Criterios de aceptación:**
+  * Ruta `/pacientes` con buscador con debounce (300ms) que filtra por `last_name`, `first_name` o `dni`.
+  * Modal "Nuevo Paciente" que exige solo **Apellido, Nombre y Teléfono** (resto opcional: DNI, obra social, fecha de nacimiento).
+  * Lista muestra nombre completo, teléfono, obra social (si tiene) y saldo actual (verde al día / rojo si debe).
+* **Pruebas manuales:**
+  * **Happy Path:** Crear paciente solo con Apellido, Nombre y Teléfono → se guarda, aparece toast de éxito y figura inmediatamente en el listado (caché de React Query invalidada).
+  * **Wrong Path:**
+    * Intentar guardar sin teléfono → Zod bloquea el envío y marca el campo en rojo.
+    * Cargar un DNI ya existente → muestra error legible ("Ya existe un paciente con este DNI") en lugar de un error genérico de base de datos.
+
+### `MAL-07` — Ficha filiatoria completa y cabecera con alertas clínicas
+* **HU:** Como **odontóloga**, quiero **ver y editar los datos completos del paciente junto con sus alertas médicas destacadas**, para **tener contexto inmediato antes de atenderlo**.
+* **Criterios de aceptación:**
+  * Ruta `/pacientes/[id]` con cabecera fija: Nombre, edad calculada automáticamente desde `birth_date`, teléfono, obra social (informativa), saldo actual y **badges rojos/ámbar** con las alertas médicas (`medical_alerts`).
+  * Estructura de 4 pestañas (`Tabs`): `Historia Clínica`, `Odontograma`, `Evoluciones y RX`, `Cuenta Corriente`.
+  * Formulario editable de datos filiatorios (domicilio, localidad, DNI, obra social, N° afiliado, teléfono alternativo).
+* **Pruebas manuales:**
+  * **Happy Path:** Editar domicilio y fecha de nacimiento → guarda cambios y la cabecera recalcula la edad automáticamente.
+  * **Wrong Path:** Navegar a `/pacientes/id-inexistente` → muestra pantalla limpia de "Paciente no encontrado" con botón para volver al listado.
+
+### `MAL-08` — Cuestionario de Historia Clínica (Anamnesis) y generación de alertas
+* **HU:** Como **odontóloga**, quiero **completar y actualizar las preguntas de salud y afecciones del paciente**, para **reemplazar la ficha física y alertar a cualquier doctora sobre riesgos médicos**.
+* **Criterios de aceptación:**
+  * Formulario mapeado al JSON `anamnesis` con las 8 preguntas principales y el checklist de 19 afecciones + campo "Otras" y "Observaciones generales" de la tarjeta física.
+  * Al guardar, el sistema actualiza automáticamente el array `medical_alerts` con las condiciones críticas marcadas en "Sí" (ej. Alergias, Diabetes, Hipertensión, Embarazo, Aspirinas, Hemofilia, Afecciones cardíacas).
+  * Campo "¿Cuál?" se habilita dinámicamente si marca "Sí" en toma medicación.
+* **Pruebas manuales:**
+  * **Happy Path:** Marcar "Sí" en Alergias y Diabetes, guardar → los badges `Alergias` y `Diabetes` aparecen inmediatamente en la cabecera del paciente.
+  * **Wrong Path:** Desmarcar todas las alertas y guardar → el banner de alertas desaparece limpiamente sin dejar datos residuales.
+
+---
+
+## Épica 3: Agenda y Turnos
+
+### `MAL-09` — Vista de Agenda (Diaria/Semanal) y filtro por profesional
+* **HU:** Como **odontóloga**, quiero **ver los turnos en formato diario y semanal diferenciados por color y poder filtrar por "Todos" o "Mis turnos"**, para **organizar mi jornada y ver la ocupación del consultorio**.
+* **Criterios de aceptación:**
+  * Ruta `/agenda` con selector de vista `Día` / `Semana` y navegación de fechas (`Hoy`, anterior, siguiente).
+  * Filtro `Todas las doctoras` / `Mis turnos` persistido en estado de Zustand.
+  * Cada bloque de turno muestra hora, nombre del paciente, estado y el color identificatorio de la doctora asignada.
+* **Pruebas manuales:**
+  * **Happy Path:** Cambiar entre vista Día/Semana y alternar el filtro `Mis turnos`; la grilla actualiza instantáneamente mostrando solo los turnos de la doctora logueada.
+  * **Wrong Path:** Navegar a un día sin turnos → la grilla se renderiza vacía sin errores de renderizado.
+
+### `MAL-10` — Creación de turnos con duración editable y alta rápida integrada
+* **HU:** Como **odontóloga**, quiero **crear turnos para mí misma con duración de 30 minutos por defecto (editable) y poder crear un paciente nuevo desde el mismo modal**, para **agendar sin salir de la agenda**.
+* **Criterios de aceptación:**
+  * Al hacer clic en un horario vacío o botón "Nuevo Turno", se abre el modal con fecha/hora precargadas y duración default en `30` minutos (editable: ej. 15, 30, 45, 60 o número libre).
+  * Buscador de paciente existente + opción "+ Crear paciente rápido" inline dentro del modal.
+  * El `doctor_id` se asigna automáticamente en servidor con la sesión activa (`auth.uid()`).
+* **Pruebas manuales:**
+  * **Happy Path:** Crear un turno de 45 minutos para un paciente nuevo creado desde el modal → se crea el paciente y el turno aparece ocupando 45 min en la agenda.
+  * **Wrong Path:** Intentar ingresar duración `0` o negativa (`-15`) → validación Zod bloquea el guardado.
+
+### `MAL-11` — Gestión de estados, reprogramación y bloqueo de edición cruzada
+* **HU:** Como **odontóloga**, quiero **reprogramar, cambiar de estado o cancelar mis propios turnos, pero solo ver en modo lectura los turnos de mi colega**, para **evitar pisar o modificar por error la agenda de la otra doctora**.
+* **Criterios de aceptación:**
+  * Al abrir un turno propio: permite editar fecha, hora, duración, notas, cambiar estado (`Pendiente`, `Confirmado`, `Atendido`, `Ausente`, `Cancelado`) o eliminarlo, y tiene acceso directo "Ir a Ficha del Paciente".
+  * Al abrir un turno de otra doctora: todos los controles de edición/borrado están ocultos o deshabilitados (solo lectura + link a ficha del paciente).
+  * Validación respaldada por RLS en Supabase.
+* **Pruebas manuales:**
+  * **Happy Path:** Doctora A reprograma su turno de las 10:00 a las 11:30 y lo marca `Confirmado` → el bloque se mueve y actualiza su badge de estado.
+  * **Wrong Path:** Doctora A intenta editar o borrar un turno de Doctora B (incluso enviando una petición directa al Server Action/API) → el servidor/RLS rechaza la operación y devuelve error de permisos.
+
+---
+
+## Épica 4: Odontograma, Evoluciones Clínicas y Radiografías (RX)
+
+### `MAL-12` — Componente nativo `<Tooth/>` y `<Odontogram/>` interactivo
+* **HU:** Como **odontóloga**, quiero **marcar caries, restauraciones, extracciones, conductos y coronas sobre un odontograma geométrico de 5 caras**, para **visualizar el estado bucal del paciente igual que en la ficha de papel**.
+* **Criterios de aceptación:**
+  * Componente `<Tooth/>` SVG nativo con 5 polígonos clickeables (arriba, abajo, izq, der, centro) y capa de estado global (`X` extracción, círculo corona, línea conducto, ausente).
+  * `<Odontogram/>` con los 4 cuadrantes adultos (`18–11`, `21–28`, `48–41`, `31–38`) y toggle opcional para dentición temporaria (`55–85`).
+  * Barra de herramientas en Zustand para elegir la acción activa (ej. "Pintar Caries - Rojo", "Restauración - Azul", "Extracción", "Borrar") y botón "Guardar cambios" que persiste el JSONB en `odontograms`.
+* **Pruebas manuales:**
+  * **Happy Path:** Seleccionar herramienta "Caries", cliquear cara oclusal de pieza `16`, cambiar a "Extracción" y cliquear pieza `46`, guardar y recargar la página → el odontograma recupera exactamente esas marcas.
+  * **Wrong Path:** Hacer cambios y salir de la pestaña sin guardar (o volver a cliquear con herramienta "Borrar") → verificar que el estado en DB solo cambie al confirmar el guardado y que "Borrar" limpie la cara/pieza sin romper el JSON.
+
+### `MAL-13` — Registro y listado cronológico de Evoluciones Clínicas
+* **HU:** Como **odontóloga**, quiero **registrar cada atención en el historial del paciente y ver lo que hizo mi colega**, para **mantener la continuidad clínica sin perder trazabilidad**.
+* **Criterios de aceptación:**
+  * Listado ordenado por fecha descendente mostrando: fecha, doctora que atendió, pieza, ubicación/lesión, tratamiento, notas RX y observaciones.
+  * Formulario "Nueva Evolución" con opción de ingresar un **Arancel ($)** que, si se completa, crea automáticamente un movimiento `cargo` en la cuenta corriente del paciente.
+  * Botones de Editar/Eliminar visibles solo en las evoluciones creadas por la doctora autenticada.
+* **Pruebas manuales:**
+  * **Happy Path:** Doctora A registra "Exodoncia pieza 46" con arancel `$55.000` → aparece en el historial clínico y se genera automáticamente el cargo de `$55.000` en Cuenta Corriente.
+  * **Wrong Path:**
+    * Intentar guardar una evolución sin descripción de tratamiento → Zod bloquea el envío.
+    * Doctora B intenta editar la evolución de Doctora A → acción bloqueada tanto en UI como por RLS.
+
+### `MAL-14` — Subida privada, compresión y visualización de RX (ImageKit)
+* **HU:** Como **odontóloga**, quiero **subir fotos o PDFs de radiografías y verlos de forma privada dentro de la ficha**, para **centralizar los estudios sin ocupar el espacio de la base de datos**.
+* **Criterios de aceptación:**
+  * Endpoints `GET /api/files/auth` y `GET /api/files/signed-url` protegidos por sesión y rol `odontologa`.
+  * Compresión automática en cliente para imágenes (máx. 1600px) y validación dura de tamaño máximo **5 MB** y tipos permitidos (`JPG`, `PNG`, `WebP`, `PDF`).
+  * Galería de archivos en la ficha del paciente con visor modal (imagen/PDF) usando URL firmada temporal (15 min) y opción de eliminar (borra en ImageKit + registro en `patient_files`).
+* **Pruebas manuales:**
+  * **Happy Path:** Subir una foto de 3 MB y un PDF de 1 MB → se suben como archivos privados, aparecen en la galería, abren correctamente en el visor y al eliminar desaparecen de la galería y de ImageKit.
+  * **Wrong Path:**
+    * Intentar subir un archivo `.exe` o una imagen de 10 MB → el cliente rechaza el archivo antes de subirlo y muestra toast de error.
+    * Copiar la URL del archivo sin firma (o esperar expiración) → ImageKit deniega el acceso (`401`/`403`).
+
+---
+
+## Épica 5: Cuenta Corriente y Puesta en Producción
+
+### `MAL-15` — Cuenta corriente del paciente (Cargos, Pagos y Saldo)
+* **HU:** Como **odontóloga**, quiero **ver los cargos y pagos de cada paciente por separado y registrar cobros en efectivo o transferencia**, para **saber con exactitud cuánto debe cada paciente**.
+* **Criterios de aceptación:**
+  * Tarjetas resumen en la pestaña Cuenta Corriente: `Total Cargos`, `Total Pagos` y `Saldo Actual` (consumiendo `patient_balances`).
+  * Tabla cronológica de movimientos diferenciando visualmente `Cargo` (rojo/neutro) y `Pago` (verde + badge `Efectivo` / `Transferencia`).
+  * Modales "Registrar Pago" y "Agregar Cargo Manual".
+* **Pruebas manuales:**
+  * **Happy Path:** Paciente con cargo de `$55.000` recibe un pago de `$30.000` en `Transferencia` → el saldo se actualiza automáticamente a `$25.000` (deuda) y figura el pago con fecha, medio y doctora que cobró.
+  * **Wrong Path:**
+    * Intentar registrar un pago de `$0` o negativo → bloqueado por Zod y por constraint `CHECK (amount > 0)` en DB.
+    * Intentar registrar un pago sin seleccionar medio (`Efectivo`/`Transferencia`) → bloqueado por formulario y constraint SQL.
+
+### `MAL-16` — Deploy en Vercel, Cron de salud y pruebas end-to-end
+* **HU:** Como **desarrollador**, quiero **desplegar la aplicación en Vercel, configurar el cron de `/api/health` y validar el flujo completo en producción**, para **entregar el sistema estable a las doctoras**.
+* **Criterios de aceptación:**
+  * Variables de entorno cargadas en Vercel (Production).
+  * Cron externo configurado cada 3 días apuntando a `https://<dominio>/api/health`.
+  * Cuentas reales de las 2 odontólogas creadas en Supabase con contraseñas iniciales entregadas de forma segura.
+* **Pruebas manuales:**
+  * **Happy Path:** Recorrer el flujo completo en producción: Login Doctora A → Alta paciente → Agendar turno → Completar anamnesis → Marcar odontograma → Cargar evolución con arancel + subir RX → Registrar pago parcial → Login Doctora B y verificar que ve todo el historial pero no puede editar el turno ni la evolución de Doctora A.
+  * **Wrong Path:** Simular pérdida momentánea de conexión al intentar guardar un turno → la app muestra mensaje de error sin colgarse ni perder los datos escritos en el formulario.
