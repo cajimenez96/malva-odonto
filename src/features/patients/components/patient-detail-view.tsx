@@ -5,6 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { Odontogram } from "@/features/odontogram/components/odontogram";
+import { useOdontogramUnsaved } from "@/features/odontogram/use-unsaved-warning";
+
 import { usePatient } from "../queries";
 import type { PatientDetail } from "../schemas";
 import { AnamnesisForm } from "./anamnesis-form";
@@ -38,6 +41,7 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const tab = parseTab(searchParams.get("tab"));
+  const odontogramUnsaved = useOdontogramUnsaved(initial.id);
 
   function onTabChange(next: string) {
     router.replace(`${pathname}?tab=${next}`, { scroll: false });
@@ -51,6 +55,13 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
           {TABS.map((t) => (
             <TabsTrigger key={t.value} value={t.value} className="px-4">
               {t.label}
+              {t.value === "odontograma" && odontogramUnsaved && (
+                <span
+                  className="ml-1.5 size-2 rounded-full bg-secondary-accent"
+                  role="img"
+                  aria-label="Cambios sin guardar"
+                />
+              )}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -72,7 +83,10 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
             </CardContent>
           </Card>
         </TabsContent>
-        {TABS.slice(1).map((t) => (
+        <TabsContent value="odontograma" className="pt-2">
+          <Odontogram patientId={patient.id} />
+        </TabsContent>
+        {TABS.slice(2).map((t) => (
           <TabsContent key={t.value} value={t.value}>
             <ComingSoon />
           </TabsContent>

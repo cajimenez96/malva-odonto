@@ -37,7 +37,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T9 · S9 · delegated · done (custom date-fns grid; Haiku FAIL on status chip in short overlapping blocks → parent fix: StatusDot + 08:00 label; recheck PASS 5/5)
 - [x] T10 · S10 · delegated · done (Haiku PASS 5/5 incl. forged doctor_id replay rejected) · Risk: item 2 (server-side ownership)
 - [x] T11 · S11 · delegated · done (UI read-only + server 0-rows detection + RLS; writer and Haiku forged-request tests PASS; Haiku 8/8) · Risk: item 2 (RLS/permissions)
-- [ ] T12 · S12 · delegated
+- [x] T12 · S12 · delegated · done (parent fix: tool no longer resets on same-patient refetch; Haiku PASS 6/6)
 - [ ] T13 · S13 · delegated · Risk: item 2 (RLS ownership)
 - [ ] T14 · S14 · delegated · Risk: item 2 (private files, signed URLs)
 - [ ] T15 · S15 · delegated
