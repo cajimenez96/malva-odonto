@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { AnamnesisData } from "./anamnesis";
+
 /** Optional text: trimmed, empty string becomes null. */
 const optionalText = z
   .string()
@@ -84,5 +86,7 @@ export type PatientDetail = {
   health_insurance: string | null;
   health_insurance_number: string | null;
   medical_alerts: string[];
+  anamnesis: AnamnesisData;
+  general_notes: string | null;
   balance: number;
 };

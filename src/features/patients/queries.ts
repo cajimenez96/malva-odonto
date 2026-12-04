@@ -6,8 +6,10 @@ import {
   createPatient,
   getPatient,
   listPatients,
+  updateAnamnesis,
   updatePatient,
 } from "./actions";
+import type { AnamnesisFormValues } from "./anamnesis";
 import type {
   PatientDetail,
   PatientFormValues,
@@ -68,6 +70,19 @@ export function useUpdatePatient(id: string) {
       if (result.ok) {
         queryClient.setQueryData(patientKeys.detail(id), result.data);
         return queryClient.invalidateQueries({ queryKey: patientKeys.lists() });
+      }
+    },
+  });
+}
+
+/** Updates the detail cache with the returned row so header alerts refresh at once. */
+export function useUpdateAnamnesis(id: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (values: AnamnesisFormValues) => updateAnamnesis(id, values),
+    onSuccess: (result) => {
+      if (result.ok) {
+        queryClient.setQueryData(patientKeys.detail(id), result.data);
       }
     },
   });

@@ -2,7 +2,14 @@
 
 import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
+import type { Json } from "@/types/database.types";
 
+import {
+  anamnesisUpdateSchema,
+  parseAnamnesis,
+  type AnamnesisFormValues,
+} from "./anamnesis";
+import { deriveMedicalAlerts } from "./medical-alerts";
 import {
   patientIdSchema,
   patientSearchSchema,
@@ -101,7 +108,7 @@ export async function createPatient(
 }
 
 const DETAIL_COLUMNS =
-  "id, last_name, first_name, phone, alt_phone, dni, birth_date, address, city, health_insurance, health_insurance_number, medical_alerts";
+  "id, last_name, first_name, phone, alt_phone, dni, birth_date, address, city, health_insurance, health_insurance_number, medical_alerts, anamnesis, general_notes";
 
 /** Returns null when the id is invalid or the patient does not exist. */
 export async function fetchPatientDetail(
@@ -125,7 +132,11 @@ export async function fetchPatientDetail(
     .maybeSingle();
   if (balanceError) return failure("No se pudo cargar el saldo");
 
-  return success({ ...data, balance: Number(balanceRow?.balance ?? 0) });
+  return success({
+    ...data,
+    anamnesis: parseAnamnesis(data.anamnesis),
+    balance: Number(balanceRow?.balance ?? 0),
+  });
 }
 
 export async function getPatient(
@@ -168,6 +179,48 @@ export async function updatePatient(
   if (!data) return failure("Paciente no encontrado");
 
   const detail = await fetchPatientDetail(id);
+  if (!detail.ok) return failure(detail.error);
+  if (!detail.data) return failure("Paciente no encontrado");
+  return success(detail.data);
+}
+
+export async function updateAnamnesis(
+  patientId: string,
+  input: AnamnesisFormValues,
+): Promise<ActionResult<PatientDetail>> {
+  if (!patientIdSchema.safeParse(patientId).success) {
+    return failure("Paciente no encontrado");
+  }
+  const parsed = anamnesisUpdateSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure("Revisá los campos marcados");
+  }
+
+  const anamnesis = parseAnamnesis(parsed.data.anamnesis);
+  // "¿Cuál?" only makes sense when the patient takes medication.
+  if (anamnesis.takingMedication !== true) delete anamnesis.medicationDetails;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("patients")
+    .update({
+      anamnesis: anamnesis as unknown as NonNullable<Json>,
+      medical_alerts: deriveMedicalAlerts(anamnesis),
+      general_notes: parsed.data.general_notes,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", patientId)
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    return failure(
+      "No se pudo guardar la historia clínica. Intentá nuevamente.",
+    );
+  }
+  if (!data) return failure("Paciente no encontrado");
+
+  const detail = await fetchPatientDetail(patientId);
   if (!detail.ok) return failure(detail.error);
   if (!detail.data) return failure("Paciente no encontrado");
   return success(detail.data);

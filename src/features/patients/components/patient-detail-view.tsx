@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { usePatient } from "../queries";
 import type { PatientDetail } from "../schemas";
+import { AnamnesisForm } from "./anamnesis-form";
 import { PatientForm } from "./patient-form";
 import { PatientHeader } from "./patient-header";
 
@@ -62,14 +63,14 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
               <PatientForm key={patient.id} patient={patient} />
             </CardContent>
           </Card>
-          {/* MAL-08: anamnesis questionnaire goes here. */}
-          <section
-            id="anamnesis-slot"
-            aria-label="Cuestionario de anamnesis"
-            className="rounded-lg border border-dashed p-4 text-center text-muted-foreground"
-          >
-            El cuestionario de anamnesis estará disponible próximamente
-          </section>
+          <Card>
+            <CardHeader>
+              <CardTitle>Historia clínica (anamnesis)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <AnamnesisForm key={patient.id} patient={patient} />
+            </CardContent>
+          </Card>
         </TabsContent>
         {TABS.slice(1).map((t) => (
           <TabsContent key={t.value} value={t.value}>
