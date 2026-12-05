@@ -38,8 +38,13 @@ INSERT INTO auth.identities (
    '{"sub":"d0000000-0000-4000-8000-00000000000d","email":"admin@malva.local","email_verified":true}',
    'email', now(), now(), now());
 
-INSERT INTO public.profiles (id, full_name, role, calendar_color) VALUES
-  ('a0000000-0000-4000-8000-00000000000a', 'Dra. A (dev)', 'odontologa', '#0ea5e9'),
-  ('b0000000-0000-4000-8000-00000000000b', 'Dra. B (dev)', 'odontologa', '#a855f7'),
-  ('c0000000-0000-4000-8000-00000000000c', 'Secretaría (dev)', 'secretaria', '#64748b'),
-  ('d0000000-0000-4000-8000-00000000000d', 'Administración (dev)', 'administrador', '#64748b');
+INSERT INTO public.profiles (id, first_name, last_name, role, calendar_color) VALUES
+  ('a0000000-0000-4000-8000-00000000000a', 'Dra. A', '(dev)', 'odontologa', '#0ea5e9'),
+  ('b0000000-0000-4000-8000-00000000000b', 'Dra. B', '(dev)', 'odontologa', '#a855f7'),
+  ('c0000000-0000-4000-8000-00000000000c', 'Secretaría', '(dev)', 'secretaria', '#64748b'),
+  ('d0000000-0000-4000-8000-00000000000d', 'Administración', '(dev)', 'administrador', '#64748b');
+
+-- Dra. A works Monday to Friday 09:00-13:00 (weekday 0 = Sunday).
+INSERT INTO public.working_hours (profile_id, weekday, start_time, end_time)
+SELECT 'a0000000-0000-4000-8000-00000000000a', d, TIME '09:00', TIME '13:00'
+FROM generate_series(1, 5) AS d;

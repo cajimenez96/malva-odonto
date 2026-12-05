@@ -13,7 +13,9 @@ export async function getCurrentProfile() {
 
   const { data } = await supabase
     .from("profiles")
-    .select("id, full_name, calendar_color, role, is_active")
+    .select(
+      "id, full_name, first_name, last_name, avatar_url, calendar_color, role, is_active",
+    )
     .eq("id", user.id)
     .maybeSingle();
 

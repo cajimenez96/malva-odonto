@@ -39,7 +39,15 @@ export function MobileNav({
           </SheetDescription>
         </SheetHeader>
         <NavLinks isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
-        <div className="mt-auto">{children}</div>
+        {/* Close the sheet when a link inside the user menu (e.g. Mi perfil) is followed. */}
+        <div
+          className="mt-auto"
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest("a")) setOpen(false);
+          }}
+        >
+          {children}
+        </div>
       </SheetContent>
     </Sheet>
   );

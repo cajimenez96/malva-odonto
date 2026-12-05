@@ -118,10 +118,16 @@ export async function registerPatientFile(
   const filePath = details.filePath ?? "";
   const mime = details.mime ?? "";
   const size = details.size ?? 0;
+  // A file outside this patient's folder (e.g. another user's avatar) is
+  // refused without deleting it: only our own fresh upload may be discarded.
+  const inPatientFolder =
+    filePath.startsWith(patientFolder(p.patient_id)) &&
+    !filePath.includes("..");
+  if (!inPatientFolder) {
+    return failure("El archivo subido no es válido");
+  }
   const valid =
     details.isPrivateFile === true &&
-    filePath.startsWith(patientFolder(p.patient_id)) &&
-    !filePath.includes("..") &&
     isAllowedMime(mime) &&
     size > 0 &&
     size <= MAX_FILE_BYTES;

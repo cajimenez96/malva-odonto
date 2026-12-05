@@ -43,11 +43,18 @@ type Props = {
 type FormValues = {
   email: string;
   password: string;
-  full_name: string;
+  first_name: string;
+  last_name: string;
   role: CreateUserFormValues["role"] | "";
 };
 
-const FIELDS = ["email", "password", "full_name", "role"] as const;
+const FIELDS = [
+  "email",
+  "password",
+  "first_name",
+  "last_name",
+  "role",
+] as const;
 
 export function UserFormDialog({ user, trigger }: Props) {
   const [open, setOpen] = useState(false);
@@ -110,7 +117,8 @@ function UserForm({
     defaultValues: {
       email: user?.email ?? "",
       password: "",
-      full_name: user?.full_name ?? "",
+      first_name: user?.first_name ?? "",
+      last_name: user?.last_name ?? "",
       role: user && user.role !== "administrador" ? user.role : "",
     },
   });
@@ -119,7 +127,8 @@ function UserForm({
     const values = getValues();
     const result = isEdit
       ? await updateMutation.mutateAsync({
-          full_name: values.full_name,
+          first_name: values.first_name,
+          last_name: values.last_name,
           role: values.role as CreateUserFormValues["role"],
         })
       : await createMutation.mutateAsync(values as CreateUserFormValues);
@@ -146,15 +155,27 @@ function UserForm({
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="full_name">Nombre completo *</Label>
-        <Input
-          id="full_name"
-          autoComplete="off"
-          aria-invalid={!!errors.full_name}
-          {...register("full_name")}
-        />
-        {fieldError("full_name")}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="first_name">Nombre *</Label>
+          <Input
+            id="first_name"
+            autoComplete="off"
+            aria-invalid={!!errors.first_name}
+            {...register("first_name")}
+          />
+          {fieldError("first_name")}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="last_name">Apellido *</Label>
+          <Input
+            id="last_name"
+            autoComplete="off"
+            aria-invalid={!!errors.last_name}
+            {...register("last_name")}
+          />
+          {fieldError("last_name")}
+        </div>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email *</Label>

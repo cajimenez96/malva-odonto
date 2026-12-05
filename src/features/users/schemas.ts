@@ -10,11 +10,17 @@ export const ROLE_LABELS = {
   administrador: "Administrador",
 } as const;
 
-const fullName = z
+const firstName = z
   .string()
   .trim()
-  .min(1, "Ingresá el nombre completo")
-  .max(120, "Máximo 120 caracteres");
+  .min(1, "Ingresá el nombre")
+  .max(60, "Máximo 60 caracteres");
+
+const lastName = z
+  .string()
+  .trim()
+  .min(1, "Ingresá el apellido")
+  .max(60, "Máximo 60 caracteres");
 
 const role = z.enum(ASSIGNABLE_ROLES, { error: "Elegí un rol" });
 
@@ -29,13 +35,15 @@ export const createUserSchema = z.object({
     .string()
     .min(8, "La contraseña debe tener al menos 8 caracteres")
     .max(72, "Máximo 72 caracteres"),
-  full_name: fullName,
+  first_name: firstName,
+  last_name: lastName,
   role,
 });
 
 export const updateUserSchema = z.object({
   id: z.uuid("Usuario inválido"),
-  full_name: fullName,
+  first_name: firstName,
+  last_name: lastName,
   role,
 });
 
@@ -48,12 +56,14 @@ export const setUserActiveSchema = z.object({
 export type CreateUserFormValues = z.input<typeof createUserSchema>;
 export type UpdateUserFormValues = Pick<
   z.input<typeof updateUserSchema>,
-  "full_name" | "role"
+  "first_name" | "last_name" | "role"
 >;
 
 export type UserListItem = {
   id: string;
   email: string;
+  first_name: string;
+  last_name: string;
   full_name: string;
   role: keyof typeof ROLE_LABELS;
   is_active: boolean;

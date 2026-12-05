@@ -16,6 +16,10 @@ function withCookies(target: NextResponse, source: NextResponse) {
   return target;
 }
 
+function isProfileArea(pathname: string) {
+  return pathname === "/perfil" || pathname.startsWith("/perfil/");
+}
+
 function isUsersArea(pathname: string) {
   return pathname === "/usuarios" || pathname.startsWith("/usuarios/");
 }
@@ -38,11 +42,11 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  // Role areas: administrador -> only /usuarios; everyone else -> never /usuarios.
+  // Role areas: administrador -> only /usuarios (+ own /perfil); everyone else -> never /usuarios.
   // API routes keep their own checks (RLS rejects the administrador anyway).
   if (user && !isPublic(pathname) && !pathname.startsWith("/api/")) {
     const isAdmin = role === "administrador";
-    if (isAdmin !== isUsersArea(pathname)) {
+    if (isAdmin !== isUsersArea(pathname) && !isProfileArea(pathname)) {
       return withCookies(
         NextResponse.redirect(new URL(home, request.url)),
         response,

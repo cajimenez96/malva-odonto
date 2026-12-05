@@ -199,17 +199,37 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "calendar_color": string,"created_at": string,"full_name": string,"id": string,"is_active": boolean,"role": Database["public"]['Enums']["user_role"]
+                    "avatar_url": string | null,"calendar_color": string,"created_at": string,"first_name": string,"full_name": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "calendar_color"?: string,"created_at"?: string,"full_name": string,"id": string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["user_role"]
+                    "avatar_url"?: string | null,"calendar_color"?: string,"created_at"?: string,"first_name": string,"full_name"?: never,"id": string,"is_active"?: boolean,"last_name": string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Update: {
-                    "calendar_color"?: string,"created_at"?: string,"full_name"?: string,"id"?: string,"is_active"?: boolean,"role"?: Database["public"]['Enums']["user_role"]
+                    "avatar_url"?: string | null,"calendar_color"?: string,"created_at"?: string,"first_name"?: string,"full_name"?: never,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Relationships: [
                     
+                  ]
+                },"working_hours": {
+                  Row: {
+                    "end_time": string,"id": string,"profile_id": string,"start_time": string,"weekday": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "end_time": string,"id"?: string,"profile_id": string,"start_time": string,"weekday": number
+                  }
+                  Update: {
+                    "end_time"?: string,"id"?: string,"profile_id"?: string,"start_time"?: string,"weekday"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "working_hours_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
                   ]
                 }
           }
@@ -260,6 +280,12 @@ isOneToOne: false
       } },
 "get_my_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]
+                           },
+"is_clinical_user":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"replace_my_working_hours":
+{ Args: { "p_slots": Json }; Returns: undefined
                            }
           }
           Enums: {

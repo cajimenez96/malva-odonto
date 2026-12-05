@@ -45,7 +45,9 @@ export async function listUsers(): Promise<ActionResult<UserListItem[]>> {
   const [profilesRes, authRes] = await Promise.all([
     admin
       .from("profiles")
-      .select("id, full_name, role, is_active, calendar_color")
+      .select(
+        "id, first_name, last_name, full_name, role, is_active, calendar_color",
+      )
       .order("full_name", { ascending: true }),
     admin.auth.admin.listUsers({ page: 1, perPage: 1000 }),
   ]);
@@ -76,12 +78,13 @@ export async function createUser(
       parsed.error.flatten().fieldErrors,
     );
   }
-  const { email, password, full_name, role } = parsed.data;
+  const { email, password, first_name, last_name, role } = parsed.data;
 
   const created = await admin.auth.admin.createUser({
     email,
     password,
     email_confirm: true,
+    user_metadata: { first_name, last_name },
   });
   if (created.error || !created.data.user) {
     if (created.error?.code === "email_exists") {
@@ -105,8 +108,10 @@ export async function createUser(
 
   const profile = await admin
     .from("profiles")
-    .insert({ id: userId, full_name, role, calendar_color })
-    .select("id, full_name, role, is_active, calendar_color")
+    .insert({ id: userId, first_name, last_name, role, calendar_color })
+    .select(
+      "id, first_name, last_name, full_name, role, is_active, calendar_color",
+    )
     .single();
   if (profile.error) {
     // Do not leave a login without profile behind.
@@ -152,7 +157,11 @@ export async function updateUser(
 
   const { error } = await admin
     .from("profiles")
-    .update({ full_name: parsed.data.full_name, role: parsed.data.role })
+    .update({
+      first_name: parsed.data.first_name,
+      last_name: parsed.data.last_name,
+      role: parsed.data.role,
+    })
     .eq("id", parsed.data.id);
   if (error) return failure(GENERIC);
 

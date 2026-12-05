@@ -1,10 +1,29 @@
 import Image from "next/image";
+import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import isotipo from "@/assets/isotipo.png";
 import { Skeleton } from "@/components/ui/skeleton";
+import { UserAvatar } from "@/components/user-avatar";
+import { getCurrentProfile } from "@/features/auth/queries";
 import { RoleMobileNav, RoleNavLinks } from "@/features/auth/role-nav";
 import { UserMenu } from "@/features/auth/user-menu";
+
+/** Mobile header avatar (links to the profile). Reads cookies: render inside <Suspense>. */
+async function HeaderAvatar() {
+  const profile = await getCurrentProfile();
+  if (!profile) return null;
+  return (
+    <Link href="/perfil" title="Mi perfil" className="ml-auto">
+      <UserAvatar
+        name={profile.full_name}
+        src={profile.avatar_url}
+        className="size-8"
+      />
+      <span className="sr-only">Mi perfil: {profile.full_name}</span>
+    </Link>
+  );
+}
 
 function UserMenuFallback() {
   return <Skeleton className="h-20 w-full" />;
@@ -50,6 +69,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           className="size-7 shrink-0"
         />
         <span className="font-semibold">Malva Odontología</span>
+        <Suspense fallback={null}>
+          <HeaderAvatar />
+        </Suspense>
       </header>
       <div className="flex-1 p-4 md:p-6">{children}</div>
     </div>
