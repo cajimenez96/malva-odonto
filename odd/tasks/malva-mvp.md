@@ -22,6 +22,7 @@ Each spec is the matching story in `Planning.md`, verbatim and authoritative (HU
 - S15: Planning.md `MAL-15` — Cuenta corriente del paciente (Cargos, Pagos y Saldo)
 - S16: Planning.md `MAL-16` — Deploy en Vercel, Cron de salud y pruebas end-to-end. Deploy is done manually by the user (L16); our scope is the health cron config + local E2E.
 - S17: Per-doctor patient accounts. User: "No, cada doctora debe registrar sus propios pagos pendientes." + "la opcion es la A, una cuenta por doctora." Option A as offered: "cada cargo y cada pago pertenecen a una doctora. El paciente tiene un saldo separado con cada una y cada doctora solo puede cargar y cobrar en su propia cuenta."
+- S18: Secretaria collects on behalf of a doctor. User: "la secretaria deberia poder registrar pagos, es decir, deberia poder cobrar en nombre de una doctora". Scope: pagos only (cargos stay doctor-only, S17 unchanged for doctors).
 
 ## Tasks
 Route policy (user decision, L2): Opus orchestrates; development by Sonnet subagents; tests by Haiku subagents.
@@ -44,6 +45,7 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T15 · S15 · delegated · done (Debe/Haber columns; parent fixes: evolutions invalidate billing, BalanceBadge shows "A favor $X"; Haiku PASS 6/6)
 - [ ] T16 · S16 · user deploys manually; health cron config + local E2E (done locally: happy 8/8, offline fix 15eca09)
 - [x] T17 · S17 · delegated (user-mandated Sonnet writer) · done: doctor_id per movement, insert-own-account RLS, no client UPDATE/DELETE, per-doctor balances; Haiku verifier S15+S17 PASS 8/8 incl. Server Action forgery · Risk: item 2 (RLS write policies on account_movements)
+- [x] T18 · S18 · delegated (user-mandated Sonnet writer) · done: single INSERT policy by role (secretaria: pago only, registered_by = self, doctor_id must be an odontologa); seed sec@malva.local; Haiku verifier S15+S17+S18 PASS 7/7 incl. Server Action forgery · Risk: item 2 (RLS insert policy on account_movements)
 
 ## Log
 - L1 (2026-12-04, user): "Hola claudio, como estas? vamos a trabajar en este nuevo proyecto, es un sistema sencillo para gestion de turnos de una clinica dental que hoy cuenta con solo 2 doctoras que son hermanas y trabajan juntos. La idea es que leamos la documentacion. Aqui tenemos una documentacion para el producto, para la arquitectura, para el diseño y para la planificacion del desarrollo. Necesito que la sigamos para poder entregar el producto final"
@@ -62,3 +64,4 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - L14 (2026-12-05, user): "No, cada doctora debe registrar sus propios pagos pendientes."
 - L15 (2026-12-05, user): "tu consulta sobre las cuentas corrientes de cada paciente, la opcion es la A, una cuenta por doctora." Then: "perfecto, usamos supabase entonces." (Neon rejected: auth + RLS auth.uid() + supabase-js rewrite.)
 - L16 (2026-12-05, user): "Luego hare el despliegue de forma manual, no necesito ayuda en eso." .env.local holds DATABASE_URL + IMAGEKIT_*; NEXT_PUBLIC_SUPABASE_* missing → MAL-14 real e2e blocked until added.
+- L17 (2026-12-05, user): "de acuerdo a tu consulta, la secretaria deberia poder registrar pagos, es decir, deberia poder cobrar en nombre de una doctora"

@@ -30,7 +30,9 @@ function insertFailure(error: { code?: string; message?: string }) {
   }
   if (error.code === "23503") return failure("El paciente no existe");
   if (error.code === "42501") {
-    return failure("Solo podés registrar movimientos en tu propia cuenta.");
+    return failure(
+      "No tenés permiso para registrar este movimiento en esa cuenta.",
+    );
   }
   return failure("No se pudo registrar el movimiento. Intentá de nuevo");
 }
@@ -91,7 +93,11 @@ export async function getAccount(
   }
 
   return success({
-    currentUser: { id: profile.id, full_name: profile.full_name },
+    currentUser: {
+      id: profile.id,
+      full_name: profile.full_name,
+      role: profile.role,
+    },
     accounts: doctorsRes.data.map((doctor) => ({
       doctor,
       summary: summaryByDoctor.get(doctor.id) ?? {
@@ -104,7 +110,11 @@ export async function getAccount(
   });
 }
 
-/** Registers a "pago" in the session doctor's own account (`doctor_id` = `registered_by` = session user). */
+/**
+ * Registers a "pago". An odontologa always pays into her own account (client `doctor_id`
+ * ignored). A secretaria must send `doctor_id` (an odontologa) and collects on her behalf.
+ * `registered_by` always comes from the session.
+ */
 export async function registerPayment(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
@@ -120,12 +130,32 @@ export async function registerPayment(
   if (!profile) return failure("Sesión no válida");
 
   const supabase = await createClient();
+  const { doctor_id: requestedDoctorId, ...payment } = parsed.data;
+
+  let doctorId = profile.id;
+  if (profile.role === "secretaria") {
+    if (!requestedDoctorId) {
+      return failure("Elegí la doctora que cobra", {
+        doctor_id: ["Elegí la doctora que cobra"],
+      });
+    }
+    const { data: doctor, error: doctorError } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", requestedDoctorId)
+      .eq("role", "odontologa")
+      .maybeSingle();
+    if (doctorError) return failure("No se pudo validar la doctora");
+    if (!doctor) return failure("La doctora elegida no es válida");
+    doctorId = doctor.id;
+  }
+
   const { data, error } = await supabase
     .from("account_movements")
     .insert({
-      ...parsed.data,
+      ...payment,
       type: "pago",
-      doctor_id: profile.id,
+      doctor_id: doctorId,
       registered_by: profile.id,
     })
     .select("id")
@@ -149,6 +179,10 @@ export async function addManualCharge(
 
   const profile = await getCurrentProfile();
   if (!profile) return failure("Sesión no válida");
+
+  if (profile.role !== "odontologa") {
+    return failure("Solo las odontólogas pueden agregar cargos.");
+  }
 
   const supabase = await createClient();
   const { data, error } = await supabase

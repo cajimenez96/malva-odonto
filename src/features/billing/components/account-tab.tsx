@@ -127,27 +127,32 @@ export function AccountTab({ patientId }: { patientId: string }) {
   const [chargeOpen, setChargeOpen] = useState(false);
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
 
-  // Default to the logged-in doctor's own account.
+  // An odontologa defaults to her own account; a secretaria (no own account) to the first doctor.
   const account = data
     ? (data.accounts.find(
         (a) => a.doctor.id === (selectedDoctorId ?? data.currentUser.id),
       ) ?? data.accounts[0])
     : undefined;
+  const isSecretaria = data?.currentUser.role === "secretaria";
   const isOwn = !!data && account?.doctor.id === data.currentUser.id;
+  const canCollect = !!account && (isSecretaria || isOwn);
+  const canCharge = isOwn && !isSecretaria;
 
   return (
     <div className="flex flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Cuenta corriente</h2>
-        {isOwn && (
+        {canCollect && (
           <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => setChargeOpen(true)}
-            >
-              <Plus aria-hidden /> Agregar cargo manual
-            </Button>
+            {canCharge && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setChargeOpen(true)}
+              >
+                <Plus aria-hidden /> Agregar cargo manual
+              </Button>
+            )}
             <Button type="button" onClick={() => setPaymentOpen(true)}>
               <Wallet aria-hidden /> Registrar pago
             </Button>
@@ -176,7 +181,7 @@ export function AccountTab({ patientId }: { patientId: string }) {
             selectedId={account.doctor.id}
             onSelect={setSelectedDoctorId}
           />
-          {!isOwn && (
+          {!isOwn && !isSecretaria && (
             <p
               data-testid="read-only-note"
               className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
@@ -195,16 +200,18 @@ export function AccountTab({ patientId }: { patientId: string }) {
           )}
           <PaymentDialog
             patientId={patientId}
-            open={paymentOpen && isOwn}
+            open={paymentOpen && canCollect}
             onOpenChange={setPaymentOpen}
-            doctorName={data.currentUser.full_name}
+            doctorId={account.doctor.id}
+            doctorName={account.doctor.full_name}
+            registeredByName={isSecretaria ? data.currentUser.full_name : null}
           />
         </>
       )}
 
       <ChargeDialog
         patientId={patientId}
-        open={chargeOpen && isOwn}
+        open={chargeOpen && canCharge}
         onOpenChange={setChargeOpen}
       />
     </div>

@@ -58,8 +58,15 @@ export function PaymentDialog({
   patientId,
   open,
   onOpenChange,
+  doctorId,
   doctorName,
-}: DialogProps & { doctorName: string }) {
+  registeredByName,
+}: DialogProps & {
+  doctorId: string;
+  doctorName: string;
+  /** Set when a secretaria collects on behalf of the doctor. */
+  registeredByName: string | null;
+}) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
@@ -73,7 +80,9 @@ export function PaymentDialog({
         {open && (
           <PaymentForm
             patientId={patientId}
+            doctorId={doctorId}
             doctorName={doctorName}
+            registeredByName={registeredByName}
             onDone={() => onOpenChange(false)}
           />
         )}
@@ -84,11 +93,15 @@ export function PaymentDialog({
 
 function PaymentForm({
   patientId,
+  doctorId,
   doctorName,
+  registeredByName,
   onDone,
 }: {
   patientId: string;
+  doctorId: string;
   doctorName: string;
+  registeredByName: string | null;
   onDone: () => void;
 }) {
   const mutation = useRegisterPayment(patientId);
@@ -128,6 +141,8 @@ function PaymentForm({
   const onSubmit = handleSubmit(async (values) => {
     const result = await mutation.mutateAsync({
       patient_id: patientId,
+      // Only a secretaria's payload needs it; the server ignores it for odontólogas.
+      ...(registeredByName ? { doctor_id: doctorId } : {}),
       movement_date: values.movement_date,
       amount: parseAmount(values.amount) as number,
       payment_method: values.payment_method as PaymentMethod,
@@ -206,12 +221,35 @@ function PaymentForm({
         {fieldError(errors.description?.message)}
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        Odontóloga que recibe:{" "}
-        <span className="font-medium text-foreground" data-testid="receiver">
-          {doctorName}
-        </span>
-      </p>
+      {registeredByName ? (
+        <div className="flex flex-col gap-1 text-sm text-muted-foreground">
+          <p>
+            Cobra en nombre de:{" "}
+            <span
+              className="font-medium text-foreground"
+              data-testid="receiver"
+            >
+              {doctorName}
+            </span>
+          </p>
+          <p>
+            Registrado por:{" "}
+            <span
+              className="font-medium text-foreground"
+              data-testid="registered-by"
+            >
+              {registeredByName}
+            </span>
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Odontóloga que recibe:{" "}
+          <span className="font-medium text-foreground" data-testid="receiver">
+            {doctorName}
+          </span>
+        </p>
+      )}
 
       {errors.root && (
         <p role="alert" className="text-sm text-destructive">

@@ -1,4 +1,4 @@
--- Dev-only seed: two local test doctors (password: malva-dev-1234).
+-- Dev-only seed: two local test doctors and one secretaria (password: malva-dev-1234).
 -- Never run against a real project.
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -12,6 +12,10 @@ INSERT INTO auth.users (
   ('00000000-0000-0000-0000-000000000000', 'b0000000-0000-4000-8000-00000000000b',
    'authenticated', 'authenticated', 'dra.b@malva.local',
    crypt('malva-dev-1234', gen_salt('bf')), now(),
+   '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', ''),
+  ('00000000-0000-0000-0000-000000000000', 'c0000000-0000-4000-8000-00000000000c',
+   'authenticated', 'authenticated', 'sec@malva.local',
+   crypt('malva-dev-1234', gen_salt('bf')), now(),
    '{"provider":"email","providers":["email"]}', '{}', now(), now(), '', '', '', '');
 
 INSERT INTO auth.identities (
@@ -22,8 +26,12 @@ INSERT INTO auth.identities (
    'email', now(), now(), now()),
   ('b0000000-0000-4000-8000-00000000000b', 'b0000000-0000-4000-8000-00000000000b',
    '{"sub":"b0000000-0000-4000-8000-00000000000b","email":"dra.b@malva.local","email_verified":true}',
+   'email', now(), now(), now()),
+  ('c0000000-0000-4000-8000-00000000000c', 'c0000000-0000-4000-8000-00000000000c',
+   '{"sub":"c0000000-0000-4000-8000-00000000000c","email":"sec@malva.local","email_verified":true}',
    'email', now(), now(), now());
 
 INSERT INTO public.profiles (id, full_name, role, calendar_color) VALUES
   ('a0000000-0000-4000-8000-00000000000a', 'Dra. A (dev)', 'odontologa', '#0ea5e9'),
-  ('b0000000-0000-4000-8000-00000000000b', 'Dra. B (dev)', 'odontologa', '#a855f7');
+  ('b0000000-0000-4000-8000-00000000000b', 'Dra. B (dev)', 'odontologa', '#a855f7'),
+  ('c0000000-0000-4000-8000-00000000000c', 'Secretaría (dev)', 'secretaria', '#64748b');

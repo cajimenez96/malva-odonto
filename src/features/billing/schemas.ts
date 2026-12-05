@@ -100,6 +100,8 @@ export type ChargeFormValues = z.input<typeof chargeFormSchema>;
 /** Server payloads. `registered_by` is never accepted from the client. */
 export const registerPaymentSchema = z.strictObject({
   patient_id: z.uuid("Paciente inválido"),
+  /** Required for a secretaria (target doctor); ignored for an odontologa (always self). */
+  doctor_id: z.uuid("Doctora inválida").optional(),
   movement_date: dateSchema,
   amount: amountNumber,
   payment_method: paymentMethodSchema,
@@ -150,8 +152,12 @@ export type DoctorAccount = {
 };
 
 export type AccountPayload = {
-  /** Logged-in doctor: the only account she can write in. */
-  currentUser: { id: string; full_name: string };
+  /** Logged-in user. An odontologa writes only in her own account; a secretaria collects in any. */
+  currentUser: {
+    id: string;
+    full_name: string;
+    role: "odontologa" | "secretaria";
+  };
   /** One account per doctor (all doctors are always listed, zeros when empty). */
   accounts: DoctorAccount[];
 };
