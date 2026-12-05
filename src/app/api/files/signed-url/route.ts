@@ -47,18 +47,26 @@ export async function GET(request: Request) {
 
   const download = params.get("download") === "1";
   const { client, urlEndpoint } = getImageKit();
-  const url = client.helper.buildSrc({
+  const signedUrl = client.helper.buildSrc({
     urlEndpoint,
     src: row.file_path,
     signed: true,
     expiresIn: SIGNED_URL_TTL_SECONDS,
-    ...(download ? { queryParameters: { "ik-attachment": "true" } } : {}),
   });
-  if (!url) {
+  if (!signedUrl) {
     return Response.json(
       { error: "storage_unavailable" },
       { status: 503, headers: noStore },
     );
   }
+  // ImageKit rejects a signature that covers ik-attachment (403), so the
+  // download flag is appended after signing.
+  const url = download ? withAttachment(signedUrl) : signedUrl;
   return Response.json({ url }, { headers: noStore });
+}
+
+function withAttachment(signedUrl: string) {
+  const url = new URL(signedUrl);
+  url.searchParams.set("ik-attachment", "true");
+  return url.toString();
 }
