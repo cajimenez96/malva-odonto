@@ -263,7 +263,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "appointment_status": "pendiente"|"confirmado"|"atendido"|"ausente"|"cancelado","movement_type": "cargo"|"pago","payment_method": "efectivo"|"transferencia","user_role": "odontologa"|"secretaria"
+            "appointment_status": "pendiente"|"confirmado"|"atendido"|"ausente"|"cancelado","movement_type": "cargo"|"pago","payment_method": "efectivo"|"transferencia","user_role": "odontologa"|"secretaria"|"administrador"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -383,7 +383,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "appointment_status": ["pendiente", "confirmado", "atendido", "ausente", "cancelado"],"movement_type": ["cargo", "pago"],"payment_method": ["efectivo", "transferencia"],"user_role": ["odontologa", "secretaria"]
+            "appointment_status": ["pendiente", "confirmado", "atendido", "ausente", "cancelado"],"movement_type": ["cargo", "pago"],"payment_method": ["efectivo", "transferencia"],"user_role": ["odontologa", "secretaria", "administrador"]
           }
         }
 } as const

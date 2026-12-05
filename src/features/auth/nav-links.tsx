@@ -2,21 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Users } from "lucide-react";
+import { CalendarDays, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 
-const LINKS = [
+const CLINICAL_LINKS = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
   { href: "/pacientes", label: "Pacientes", icon: Users },
 ];
 
-export function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+// The administrador only manages users: it sees no clinical section.
+const ADMIN_LINKS = [{ href: "/usuarios", label: "Usuarios", icon: UserCog }];
+
+export function NavLinks({
+  isAdmin = false,
+  onNavigate,
+}: {
+  isAdmin?: boolean;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
+  const links = isAdmin ? ADMIN_LINKS : CLINICAL_LINKS;
 
   return (
     <nav className="flex flex-col gap-1">
-      {LINKS.map(({ href, label, icon: Icon }) => {
+      {links.map(({ href, label, icon: Icon }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         return (
           <Link

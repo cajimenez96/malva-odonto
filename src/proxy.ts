@@ -16,20 +16,38 @@ function withCookies(target: NextResponse, source: NextResponse) {
   return target;
 }
 
+function isUsersArea(pathname: string) {
+  return pathname === "/usuarios" || pathname.startsWith("/usuarios/");
+}
+
 export async function proxy(request: NextRequest) {
-  const { response, user } = await updateSession(request);
+  const { response, user, role } = await updateSession(request);
   const { pathname } = request.nextUrl;
+  // The administrador only manages users: its home is /usuarios.
+  const home = role === "administrador" ? "/usuarios" : "/agenda";
 
   if (pathname === "/") {
-    const target = new URL(user ? "/agenda" : "/login", request.url);
+    const target = new URL(user ? home : "/login", request.url);
     return withCookies(NextResponse.redirect(target), response);
   }
 
   if (user && pathname === "/login") {
     return withCookies(
-      NextResponse.redirect(new URL("/agenda", request.url)),
+      NextResponse.redirect(new URL(home, request.url)),
       response,
     );
+  }
+
+  // Role areas: administrador -> only /usuarios; everyone else -> never /usuarios.
+  // API routes keep their own checks (RLS rejects the administrador anyway).
+  if (user && !isPublic(pathname) && !pathname.startsWith("/api/")) {
+    const isAdmin = role === "administrador";
+    if (isAdmin !== isUsersArea(pathname)) {
+      return withCookies(
+        NextResponse.redirect(new URL(home, request.url)),
+        response,
+      );
+    }
   }
 
   if (!user && !isPublic(pathname)) {

@@ -6,7 +6,8 @@ import type { Database } from "@/types/database.types";
 /**
  * Refreshes the Supabase session and returns the response (carrying any
  * refreshed auth cookies) together with the current user. Route protection
- * is NOT done here; the caller decides what to do with `user`.
+ * is NOT done here; the caller decides what to do with `user` and `role`
+ * (both null for anonymous or deactivated accounts).
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -36,5 +37,20 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  return { response, user };
+  if (!user) return { response, user: null, role: null };
+
+  // Deactivated (or profile-less) accounts cannot use the app, even with a
+  // still-valid token: end the session and treat the request as anonymous.
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role, is_active")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!profile || !profile.is_active) {
+    await supabase.auth.signOut();
+    return { response, user: null, role: null };
+  }
+
+  return { response, user, role: profile.role };
 }

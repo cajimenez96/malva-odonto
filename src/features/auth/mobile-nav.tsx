@@ -15,7 +15,13 @@ import {
 
 import { NavLinks } from "./nav-links";
 
-export function MobileNav({ children }: { children: ReactNode }) {
+export function MobileNav({
+  children,
+  isAdmin = false,
+}: {
+  children: ReactNode;
+  isAdmin?: boolean;
+}) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -32,7 +38,7 @@ export function MobileNav({ children }: { children: ReactNode }) {
             Menú de navegación
           </SheetDescription>
         </SheetHeader>
-        <NavLinks onNavigate={() => setOpen(false)} />
+        <NavLinks isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
         <div className="mt-auto">{children}</div>
       </SheetContent>
     </Sheet>

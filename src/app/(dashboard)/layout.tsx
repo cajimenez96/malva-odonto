@@ -3,8 +3,7 @@ import { Suspense, type ReactNode } from "react";
 
 import isotipo from "@/assets/isotipo.png";
 import { Skeleton } from "@/components/ui/skeleton";
-import { MobileNav } from "@/features/auth/mobile-nav";
-import { NavLinks } from "@/features/auth/nav-links";
+import { RoleMobileNav, RoleNavLinks } from "@/features/auth/role-nav";
 import { UserMenu } from "@/features/auth/user-menu";
 
 function UserMenuFallback() {
@@ -25,9 +24,9 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
           />
           <span className="text-lg font-semibold">Malva Odontología</span>
         </div>
-        {/* NavLinks reads usePathname(), which needs a Suspense boundary under cacheComponents. */}
+        {/* NavLinks reads usePathname() and the role reads cookies, which need a Suspense boundary under cacheComponents. */}
         <Suspense fallback={<Skeleton className="h-24 w-full" />}>
-          <NavLinks />
+          <RoleNavLinks />
         </Suspense>
         <div className="mt-auto">
           <Suspense fallback={<UserMenuFallback />}>
@@ -37,11 +36,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
       </aside>
       <header className="flex items-center gap-2 border-b bg-card px-2 py-2 md:hidden">
         <Suspense fallback={<Skeleton className="size-11" />}>
-          <MobileNav>
+          <RoleMobileNav>
             <Suspense fallback={<UserMenuFallback />}>
               <UserMenu />
             </Suspense>
-          </MobileNav>
+          </RoleMobileNav>
         </Suspense>
         <Image
           src={isotipo}

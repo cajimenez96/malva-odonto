@@ -162,7 +162,7 @@ export type AccountPayload = {
   currentUser: {
     id: string;
     full_name: string;
-    role: "odontologa" | "secretaria";
+    role: "odontologa" | "secretaria" | "administrador";
   };
   /** One account per doctor (all doctors are always listed, zeros when empty). */
   accounts: DoctorAccount[];
