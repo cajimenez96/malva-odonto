@@ -15,21 +15,34 @@
 
 ## 2. Roles y Matriz de Permisos
 
-El sistema contempla dos roles desde su diseño base. En el lanzamiento inicial solo operará el rol **Odontóloga**.
+El sistema contempla tres roles: **Odontóloga**, **Secretaria** y **Administrador**. El Administrador es un rol separado, pensado para la persona que gestiona el sistema, y no cumple funciones clínicas ni administrativas del consultorio.
 
-| Funcionalidad / Módulo | Odontóloga (Activo MVP) | Secretaria (Futuro) |
-| :--- | :---: | :---: |
-| Ver agenda completa (todas las profesionales) | Sí | Sí |
-| Filtrar agenda por profesional | Sí | Sí |
-| Crear, editar, reprogramar y cancelar turnos **propios** | Sí | N/A |
-| Crear, editar, reprogramar y cancelar turnos de **otra doctora** | **No** | Sí |
-| Crear y editar datos filiatorios de pacientes | Sí | Sí |
-| Ver y editar Historia Clínica (Anamnesis) | Sí | **No** |
-| Ver y editar Odontograma | Sí | **No** |
-| Agregar evoluciones clínicas y subir RX | Sí | **No** |
-| Editar/eliminar evoluciones clínicas **propias** | Sí | **No** |
-| Editar/eliminar evoluciones de **otra doctora** | **No** | **No** |
-| Ver cuenta corriente, cargar aranceles y registrar pagos | Sí | Sí (configurable) |
+| Funcionalidad / Módulo | Odontóloga | Secretaria | Administrador |
+| :--- | :---: | :---: | :---: |
+| Ver agenda completa (todas las profesionales) | Sí | Sí | **No** |
+| Filtrar agenda por profesional | Sí | Sí | **No** |
+| Crear, editar, reprogramar y cancelar turnos **propios** | Sí | N/A | **No** |
+| Crear, editar, reprogramar y cancelar turnos de **otra doctora** | **No** | Sí | **No** |
+| Crear y editar datos filiatorios de pacientes | Sí | Sí | **No** |
+| Ver y editar Historia Clínica (Anamnesis) | Sí | **No** | **No** |
+| Ver y editar Odontograma | Sí | **No** | **No** |
+| Agregar evoluciones clínicas y subir RX | Sí | **No** | **No** |
+| Editar/eliminar evoluciones clínicas **propias** | Sí | **No** | **No** |
+| Editar/eliminar evoluciones de **otra doctora** | **No** | **No** | **No** |
+| Ver cuentas corrientes de los pacientes | Sí | Sí | **No** |
+| Cargar aranceles (cargos) | Solo en **su** cuenta | **No** | **No** |
+| Registrar pagos | Solo en **su** cuenta | Sí, **a nombre de cualquier doctora** | **No** |
+| Modificar o eliminar movimientos de cuenta corriente | **No** (inmutables) | **No** (inmutables) | **No** |
+| Crear usuarios (odontólogas y secretarias) | **No** | **No** | Sí |
+| Editar datos y rol de usuarios, activar/desactivar cuentas | **No** | **No** | Sí |
+| Editar el **perfil propio** (nombre, apellido, contacto, foto, horario) | Sí | Sí | Sí |
+
+**Reglas de cuenta corriente (ya implementadas):**
+* **Cuenta por doctora:** cada paciente tiene una cuenta corriente separada con cada odontóloga. Cada doctora carga cargos y cobra pagos únicamente en su propia cuenta.
+* **Pagos de la secretaria:** la secretaria puede registrar pagos a nombre de cualquier odontóloga, pero **no puede agregar cargos**.
+* **Inmutabilidad:** los movimientos no se editan ni se eliminan desde la aplicación; una corrección se realiza con un movimiento nuevo.
+
+**Administrador — sin acceso a datos clínicos (decisión de diseño):** el Administrador no puede ver agenda, pacientes, historia clínica, evoluciones, radiografías ni cuentas corrientes. Esta separación protege la privacidad de los pacientes: quien gestiona los accesos al sistema no necesita ni debe ver información clínica. Solo accede a la gestión de usuarios y a su propio perfil.
 
 ---
 
@@ -49,6 +62,7 @@ El sistema contempla dos roles desde su diseño base. En el lanzamiento inicial 
 ### Módulo 1: Autenticación y Usuarios
 * **RF-01:** Inicio y cierre de sesión con correo electrónico y contraseña.
 * **RF-02:** Identificación del perfil activo (nombre de la odontóloga y color identificatorio en la agenda).
+* **RF-21 — Marca visual:** La aplicación utiliza el **logotipo** en la pantalla de inicio de sesión y el **isotipo** junto al nombre "Malva" en el encabezado del menú lateral, en el encabezado móvil y como favicon. El dorado de la marca se usa solo como acento decorativo y nunca para indicar estados (ver `DESIGN.md`).
 
 ### Módulo 2: Agenda y Turnos
 * **RF-03:** Visualización de agenda en vista **Diaria** y **Semanal**.
@@ -57,9 +71,12 @@ El sistema contempla dos roles desde su diseño base. En el lanzamiento inicial 
 * **RF-06:** Duración predeterminada de **30 minutos** por turno, editable libremente por la odontóloga al crear o modificar el turno (ej. 15, 30, 45, 60 min).
 * **RF-07:** Gestión de estados del turno: `Pendiente`, `Confirmado`, `Atendido`, `Ausente`, `Cancelado`.
 * **RF-08:** Reprogramación (cambio de fecha/hora) y cancelación permitida exclusivamente sobre turnos propios.
+* **RF-24 — Horario de atención en la agenda:** Las franjas fuera del horario semanal de la doctora se muestran sombreadas. Cargar un turno fuera de ese horario **está permitido** (por ejemplo, urgencias), pero antes de guardar se muestra una confirmación: "Este turno está fuera del horario de atención de Dra. X. ¿Querés guardarlo igual?".
+* **RF-25 — Registrar atención al marcar Atendido:** Al cambiar un turno a `Atendido` se abre el diálogo **"Registrar atención"**, que puede omitirse. Campos: *concepto* (obligatorio), *descripción* (opcional), *pieza* (opcional) y *monto* (opcional). Al confirmar se crea la evolución clínica y, si hay monto, el cargo en la cuenta corriente, ambos de forma atómica y vinculados al turno.
 
 ### Módulo 3: Pacientes e Historia Clínica (Compartida)
 * **RF-09:** Buscador instantáneo de pacientes por apellido, nombre o DNI.
+* **RF-27 — Fila de paciente clickeable:** En el listado de pacientes, toda la fila es clickeable y lleva a la ficha; se indica con un chevron (">") al final de la fila.
 * **RF-10:** Ficha filiatoria con los campos de la tarjeta actual: Apellido, Nombre, Fecha de Nacimiento (cálculo automático de edad), DNI, Obra Social (texto libre), N° de Afiliado, Domicilio, Localidad, Teléfono y Celular.
 * **RF-11:** Cuestionario de Historia Clínica (Anamnesis) estructurado según la ficha actual:
   * Preguntas abiertas/cerradas: atención médica habitual, enfermedad grave/operación, medicación actual (Sí/No + ¿Cuál?), toma aspirinas frecuentemente, embarazo, problemas graves en tratamientos previos, fuma.
@@ -77,7 +94,12 @@ El sistema contempla dos roles desde su diseño base. En el lanzamiento inicial 
 * **RF-17:** Separación clara entre **Cargos (Debe)** y **Pagos (Haber)** en el historial financiero del paciente, evitando mezclarlos en una sola línea rígida.
 * **RF-18:** Posibilidad de cargar un arancel directamente al registrar una evolución clínica (generando automáticamente el cargo en cuenta corriente) o cargar un concepto manual.
 * **RF-19:** Registro de pagos manuales indicando: Fecha, Monto, Medio de pago (`Efectivo` o `Transferencia`), Odontóloga que recibe y Observación opcional.
-* **RF-20:** Cálculo automático en tiempo real del **Saldo del paciente** (`Total Cargos - Total Pagos`), indicando claramente si tiene deuda pendiente o está al día.
+* **RF-20:** Cálculo automático en tiempo real del **Saldo del paciente** (`Total Cargos - Total Pagos`), calculado por doctora (cuenta corriente separada con cada odontóloga), indicando claramente si tiene deuda pendiente o está al día.
+* **RF-26 — Descripción en cargo manual:** El cargo manual admite una **descripción** opcional además del concepto, para dejar registro de lo realizado.
+
+### Módulo 6: Administración y Perfil
+* **RF-22 — Gestión de usuarios por el Administrador:** Solo el Administrador puede crear cuentas de odontóloga y secretaria (correo, contraseña inicial, nombre, apellido y rol), editar sus datos y rol, y activarlas o desactivarlas. Ni las doctoras ni las secretarias pueden crear usuarios.
+* **RF-23 — Perfil propio:** Cada usuario puede editar su nombre, apellido, teléfono/contacto, foto de perfil y **horario de trabajo semanal**. El **correo electrónico no es editable**, porque es el usuario de acceso.
 
 ---
 
@@ -96,7 +118,14 @@ flowchart TD
     G --> H{¿Acción posterior?}
     H -- Es su turno --> I[Puede reprogramar, cambiar estado o cancelar]
     H -- Es de otra doctora --> J[Solo lectura]
+    I --> K{¿Marca como Atendido?}
+    K -- Sí --> L[Se abre Registrar atención<br/>Concepto, descripción, pieza, monto]
+    L --> M{¿Omite el registro?}
+    M -- No --> N[Se crean evolución + cargo de forma atómica]
+    M -- Sí --> O[Solo cambia el estado]
 ```
+
+Si el turno se carga fuera del horario de atención de la doctora, antes de guardar se muestra una advertencia que puede confirmarse (RF-24).
 
 ### CU-02: Atención en Consultorio (Ficha, Odontograma y RX)
 ```mermaid
@@ -128,3 +157,26 @@ flowchart TD
     D --> E[Guarda movimiento]
     E --> F[Sistema recalcula Saldo automáticamente]
 ```
+
+### CU-04: Alta de Usuario por el Administrador
+```mermaid
+flowchart TD
+    A[Administrador abre Usuarios] --> B[Clic en 'Nuevo usuario']
+    B --> C[Ingresa correo, contraseña inicial, nombre, apellido y rol<br/>Odontóloga / Secretaria]
+    C --> D{¿Datos válidos y correo no registrado?}
+    D -- No --> E[Muestra error legible y no crea la cuenta]
+    D -- Sí --> F[Servidor crea cuenta y perfil]
+    F --> G[Usuario aparece activo en el listado]
+    G --> H[Administrador entrega la contraseña inicial de forma segura]
+```
+
+### CU-05: Edición de Perfil Propio
+```mermaid
+flowchart TD
+    A[Usuario abre su Perfil desde el menú de usuario] --> B[Edita nombre, apellido y teléfono/contacto]
+    B --> C[Opcional: sube foto de perfil]
+    C --> D[Opcional: define horario semanal por día]
+    D --> E[Guarda cambios]
+    E --> F[El nombre y la foto se reflejan en el menú<br/>El horario se sombrea en la agenda]
+```
+El correo electrónico se muestra como dato de solo lectura.

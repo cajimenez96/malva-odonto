@@ -10,15 +10,29 @@ Malva is a vibrant design system for community health platforms and telehealth a
 ## Colors
 
 - **Primary Teal** (#0D9488): Primary actions, headers, key indicators
-- **Secondary Orange** (#FB923C): Secondary actions, highlights, warmth
+- **Brand Gold** (#DAAE5A): Brand accent only: logo details, decoration, secondary buttons and badges. Never a status. Soft fill #FBF3E1, hover #C79A45, text on soft fill #8A6420
 - **Tertiary Purple** (#A855F7): Accents, category tags, special features
 - **Neutral Gray** (#6B7280): Muted text, borders, inactive elements
+- **Slate** (#64748B, fill #F1F5F9): "Atendido" status (neutral: the appointment is closed, no action needed)
 - **Background** (#FFFFFF): Page background
 - **Surface** (#FFFFFF): Cards, modals, drawers
 - **Success** (#059669): Completed appointments, confirmations
-- **Warning** (#D97706): Reminders, schedule conflicts
+- **Warning** (#D97706): Reminders, schedule conflicts, "Ausente" status, unsaved-changes indicators (odontogram text and tab dot)
 - **Error** (#DC2626): Errors, cancellations, failures
 - **Info** (#2563EB): Tips, informational banners
+
+### Color semantics (v2)
+
+- **Gold** was sampled from `src/assets/logotipo.png` and `src/assets/isotipo.png` (dominant gold pixels ≈ #DEB25E / #DAAE5A; averaged to #DAAE5A). It is a brand accent and is **never** used to convey status, success or error.
+- **Orange (#FB923C) is removed from semantic use.** It was used for "Atendido", for "Cambios sin guardar" and for the secondary button/badge variant, without meaning error or success. Next to amber "Ausente" (#D97706) it was easily confused, so the roles were split: "Atendido" → slate, "Cambios sin guardar" → warning amber, secondary variants → gold.
+- Status mapping: Pendiente = info blue; Confirmado = success green; Atendido = slate (today it uses the `secondary` variant, i.e. orange, and must move to a neutral slate variant); Ausente = amber (warning); Cancelado = error red; unsaved changes = warning amber.
+
+## Brand (Marca)
+
+- **Logotipo** (`src/assets/logotipo.png`, full wordmark): used on `/login`. Minimum width 120px.
+- **Isotipo** (`src/assets/isotipo.png`, symbol only): used in the sidebar header next to "Malva", in the mobile header and as the favicon (small generated icon). Minimum size 24px in UI; the favicon is generated at 32px and larger sizes.
+- **Clear space:** keep at least half the isotipo height (or the height of the logotipo's first letter) free of other elements on every side.
+- Do not recolor, stretch, rotate or place the marks over busy backgrounds; use them on white or very light surfaces.
 
 ## Typography
 
@@ -68,7 +82,7 @@ Malva is a vibrant design system for community health platforms and telehealth a
 ### Buttons
 #### Variants
 - **Primary**: #0D9488 fill, #FFFFFF text, no border, #0F766E fill, 12px radius, Colored shadow. Hover: #FFFFFF.
-- **Secondary**: #FFF7ED fill, #FB923C text, 1px #FB923C border, #FFEDD5 fill, 12px radius, no shadow. Hover: #EA8030.
+- **Secondary** (brand gold): #FBF3E1 fill, #8A6420 text, 1px #DAAE5A border, 12px radius, no shadow. Hover: #F5E6C2 fill.
 - **Ghost**: transparent fill, #0D9488 text, no border, #F0FDFA fill, 12px radius, no shadow. Hover: #0F766E.
 - **Destructive**: #DC2626 fill, #FFFFFF text, no border, #B91C1C fill, 12px radius, Subtle shadow. Hover: #FFFFFF.
 #### Sizes
@@ -120,7 +134,7 @@ pill shape. 12px / 600 weight. Background #ECFDF5, Text #059669 success, Backgro
 2. **Do** design clear, step-by-step scheduling flows that minimize the number of taps to book an appointment.
 3. **Don't** bury appointment reminder settings; surface them prominently in user profiles and booking confirmations.
 4. **Do** build layouts with multilingual support in mind; allow 30-40% text expansion for translations.
-5. **Do** use the teal primary for positive health actions and the orange secondary for engagement and warmth.
+5. **Do** use the teal primary for positive health actions and the gold secondary only for brand accents and warmth (never for status).
 6. **Don't** overload screens with medical jargon; use plain language with optional "learn more" expansions.
 7. **Do** provide clear visual feedback for telehealth connection states (connecting, live, poor connection, disconnected).
 8. **Don't** use purple (#A855F7) for status indicators; reserve it for categories and feature accents only.

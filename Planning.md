@@ -3,7 +3,7 @@
 ## Estructura del Tablero (Linear / Kanban)
 
 * **Estados:** `Backlog` → `Todo` → `In Progress` → `In Review (Pruebas)` → `Done`
-* **Etiquetas sugeridas:** `setup`, `ui`, `db`, `auth`, `agenda`, `pacientes`, `odontograma`, `rx`, `cuenta-corriente`, `infra`
+* **Etiquetas sugeridas:** `setup`, `ui`, `db`, `auth`, `agenda`, `pacientes`, `odontograma`, `rx`, `cuenta-corriente`, `infra`, `admin`, `perfil`, `branding`
 * **Prioridades:** `Urgent` (bloqueante), `High` (core MVP), `Medium` (flujo secundario), `Low` (pulido)
 
 ---
@@ -198,6 +198,80 @@
   * Variables de entorno cargadas en Vercel (Production).
   * Cron externo configurado cada 3 días apuntando a `https://<dominio>/api/health`.
   * Cuentas reales de las 2 odontólogas creadas en Supabase con contraseñas iniciales entregadas de forma segura.
+* **Nota:** el deploy de esta historia lo realiza **manualmente el usuario** (no forma parte del trabajo delegado a los agentes).
 * **Pruebas manuales:**
   * **Happy Path:** Recorrer el flujo completo en producción: Login Doctora A → Alta paciente → Agendar turno → Completar anamnesis → Marcar odontograma → Cargar evolución con arancel + subir RX → Registrar pago parcial → Login Doctora B y verificar que ve todo el historial pero no puede editar el turno ni la evolución de Doctora A.
   * **Wrong Path:** Simular pérdida momentánea de conexión al intentar guardar un turno → la app muestra mensaje de error sin colgarse ni perder los datos escritos en el formulario.
+
+---
+
+## Épica 6: Mejoras v2
+
+Mejoras posteriores al MVP: marca, rol Administrador, perfil propio, horario de atención y flujo de turno atendido. `MAL-16` (deploy) sigue siendo manual, a cargo del usuario.
+
+### `MAL-17` — Marca y semántica de colores
+* **HU:** Como **odontóloga**, quiero **ver el logotipo e isotipo de Malva en la aplicación y que los colores indiquen estados sin ambigüedad**, para **reconocer la marca y no confundir un acento decorativo con un aviso**.
+* **Criterios de aceptación:**
+  * Logotipo en `/login`; isotipo junto a "Malva" en el sidebar, en el encabezado móvil y como favicon (ícono pequeño generado desde `src/assets`).
+  * Dorado de la marca usado solo como acento (logo, detalles decorativos, botones y badges secundarios), nunca como estado.
+  * Estado `Atendido` en gris pizarra neutro; indicadores de "Cambios sin guardar" (texto del odontograma y punto de la pestaña) en ámbar de advertencia.
+  * Naranja `#FB923C` eliminado de usos semánticos. `DESIGN.md` actualizado.
+* **Pruebas manuales:**
+  * **Happy Path:** Abrir `/login` y ver el logotipo; en el dashboard ver el isotipo en sidebar/encabezado móvil y en la pestaña del navegador; marcar un turno como `Atendido` y ver el chip en gris pizarra; editar el odontograma sin guardar y ver el aviso en ámbar.
+  * **Wrong Path:** Revisar la agenda con turnos `Ausente` (ámbar) y `Atendido` (pizarra) lado a lado; no deben confundirse. Verificar en 375px que el isotipo no se deforma ni se recorta.
+
+### `MAL-18` — Rol Administrador y gestión de usuarios
+* **HU:** Como **administrador**, quiero **crear y gestionar las cuentas de odontólogas y secretarias**, para **controlar quién accede al sistema sin tener acceso a datos clínicos**.
+* **Criterios de aceptación:**
+  * Nuevo rol `administrador` separado en el enum `user_role`; solo él crea usuarios (odontóloga o secretaria), edita sus datos y rol, y los activa/desactiva.
+  * La creación usa la Admin API de Supabase desde un Server Action con `SUPABASE_SERVICE_ROLE_KEY` (módulo `server-only`, nunca `NEXT_PUBLIC`), verificando antes que el llamador sea `administrador`.
+  * El Administrador no accede a agenda, pacientes ni cuentas (RLS); odontólogas y secretarias no acceden a `/usuarios`.
+  * Un usuario no puede cambiar su propio `role` ni `is_active` (trigger en `profiles`).
+  * Reglas de pagos sin cambios: cada doctora cobra solo en su cuenta; la secretaria cobra a nombre de cualquier doctora.
+* **Pruebas manuales:**
+  * **Happy Path:** Administrador crea una odontóloga con correo y contraseña inicial → aparece activa en el listado y puede iniciar sesión; la desactiva → ya no puede ingresar.
+  * **Wrong Path:**
+    * Doctora o secretaria intenta abrir `/usuarios` o invocar el Server Action de alta → rechazado con error de permisos.
+    * Administrador abre `/agenda` o `/pacientes` o consulta `patients` directamente → sin acceso (redirección o resultado vacío por RLS).
+    * Crear usuario con un correo ya registrado → error legible, sin cuenta duplicada.
+    * Doctora intenta actualizar su propio `role` por una petición directa → el trigger lo rechaza.
+
+### `MAL-19` — Perfil propio
+* **HU:** Como **usuario (doctora, secretaria o administrador)**, quiero **editar mi nombre, apellido, contacto, foto y horario de trabajo**, para **mantener mis datos al día sin depender de otra persona**.
+* **Criterios de aceptación:**
+  * Ruta de perfil accesible desde el menú de usuario con nombre, apellido, teléfono/contacto, foto y horario semanal (franjas por día).
+  * El correo se muestra como solo lectura (es el usuario de acceso).
+  * Foto: solo imágenes, máx. 2 MB, comprimida, subida a ImageKit en `/malva/avatars/{profile_id}/` (pública, no es dato clínico).
+  * Horario: validación `inicio < fin` y sin franjas duplicadas por día.
+* **Pruebas manuales:**
+  * **Happy Path:** Cambiar apellido y teléfono, subir una foto de 1 MB y definir lunes a viernes 09:00–13:00 → el menú muestra el nuevo nombre y foto, y la agenda sombrea el horario.
+  * **Wrong Path:**
+    * Intentar subir una imagen de 5 MB o un PDF como foto → rechazado antes de subir.
+    * Cargar una franja con fin anterior al inicio → bloqueada por Zod y por `CHECK`.
+    * Intentar editar el correo → el campo no es editable.
+
+### `MAL-20` — Horario de atención en la agenda
+* **HU:** Como **odontóloga**, quiero **ver sombreadas las horas fuera de mi horario y poder cargar igual un turno de urgencia con una advertencia previa**, para **respetar mi horario sin impedir atender urgencias**.
+* **Criterios de aceptación:**
+  * Las franjas fuera del horario semanal de cada doctora se muestran sombreadas en la agenda (día y semana).
+  * Guardar un turno fuera del horario muestra la confirmación "Este turno está fuera del horario de atención de Dra. X. ¿Querés guardarlo igual?"; al aceptar, se guarda; al cancelar, no.
+  * La advertencia no bloquea el guardado ni se aplica a turnos dentro del horario.
+* **Pruebas manuales:**
+  * **Happy Path:** Con horario 09:00–13:00, crear un turno a las 10:00 → se guarda sin advertencia; crear uno a las 18:00 → aparece la advertencia y, al confirmar, se guarda.
+  * **Wrong Path:**
+    * Crear un turno fuera de horario y cancelar la advertencia → no se crea el turno y el formulario conserva los datos.
+    * Doctora sin horario cargado → no se sombrea nada y no aparecen advertencias.
+
+### `MAL-21` — Flujo de turno atendido y registro de atención
+* **HU:** Como **odontóloga**, quiero **registrar lo realizado y su arancel en el momento de marcar un turno como Atendido**, para **no cargar la evolución y el cargo por separado**.
+* **Criterios de aceptación:**
+  * Al cambiar un turno propio a `Atendido` se abre "Registrar atención" (se puede omitir): concepto (obligatorio), descripción (opcional), pieza (opcional) y monto (opcional).
+  * Al confirmar se crea evolución + cargo (si hay monto) de forma atómica con la RPC existente, vinculada al turno (`clinical_evolutions.appointment_id`); una evolución por turno como máximo.
+  * El cargo manual de la cuenta corriente admite una descripción opcional.
+  * En el listado de pacientes toda la fila es clickeable y muestra un chevron ">" (sin ícono de lupa).
+* **Pruebas manuales:**
+  * **Happy Path:** Marcar un turno como `Atendido`, completar concepto "Exodoncia", descripción y monto → se crean la evolución y el cargo en la cuenta de la doctora, y el turno queda vinculado.
+  * **Wrong Path:**
+    * Confirmar "Registrar atención" sin concepto → Zod bloquea el envío.
+    * Omitir el diálogo → el turno queda `Atendido` sin evolución ni cargo.
+    * Forzar un monto `0` o negativo → la transacción se revierte y no queda evolución huérfana.
