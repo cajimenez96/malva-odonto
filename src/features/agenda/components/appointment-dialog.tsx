@@ -40,6 +40,7 @@ import {
   MAX_DURATION_MINUTES,
   toStartTimeIso,
   type AppointmentFormValues,
+  type AgendaDoctor,
   type AppointmentStatus,
   type PickedPatient,
 } from "../schemas";
@@ -71,6 +72,10 @@ export type AppointmentDialogProps = {
   doctorName: string;
   /** Edit mode on another doctor's appointment: no inputs, no save/delete/status. */
   readOnly?: boolean;
+  /** A secretaria books/edits for any doctor: she picks the doctor and never opens the clinical "Registrar atención". */
+  isSecretaria?: boolean;
+  /** Active doctors, for the secretaria's doctor select. */
+  doctors?: AgendaDoctor[];
 };
 
 /**
@@ -85,6 +90,8 @@ export function AppointmentDialog({
   appointmentId,
   doctorName,
   readOnly = false,
+  isSecretaria = false,
+  doctors = [],
 }: AppointmentDialogProps) {
   // "Registrar atención" is offered after the appointment dialog closes, so it lives here.
   const [attended, setAttended] = useState<AttendedTarget | null>(null);
@@ -122,6 +129,8 @@ export function AppointmentDialog({
               appointmentId={appointmentId}
               doctorName={doctorName}
               readOnly={readOnly}
+              isSecretaria={isSecretaria}
+              doctors={doctors}
               onClose={() => onOpenChange(false)}
               onAttended={(target) => {
                 setAttended(target);
@@ -141,6 +150,8 @@ function AppointmentFormBody({
   appointmentId,
   doctorName,
   readOnly = false,
+  isSecretaria = false,
+  doctors = [],
   onClose,
   onAttended,
 }: Omit<AppointmentDialogProps, "open" | "onOpenChange"> & {
@@ -174,6 +185,9 @@ function AppointmentFormBody({
     resolver: zodResolver(appointmentFormSchema),
     defaultValues: {
       patient_id: initialValues?.patient?.id ?? "",
+      doctor_id:
+        initialValues?.doctor_id ??
+        (isSecretaria && doctors.length === 1 ? doctors[0].id : ""),
       date: initialValues?.date ?? "",
       time: initialValues?.time ?? "",
       duration_minutes:
@@ -183,6 +197,7 @@ function AppointmentFormBody({
   });
 
   const duration = useWatch({ control, name: "duration_minutes" });
+  const showDoctorSelect = isSecretaria && mode === "create";
 
   const selectPatient = (p: PickedPatient | null) => {
     setPatient(p);
@@ -196,6 +211,7 @@ function AppointmentFormBody({
   }) => {
     const fieldMap = {
       patient_id: "patient_id",
+      doctor_id: "doctor_id",
       start_time: "time",
       duration_minutes: "duration_minutes",
       notes: "notes",
@@ -230,8 +246,9 @@ function AppointmentFormBody({
       });
       if (updated.ok) {
         toast.success("Turno actualizado");
-        // Only the appointment's doctor reaches this point (non-owners are read-only).
+        // "Registrar atención" is a clinical action of the appointment's doctor; a secretaria never opens it.
         if (
+          !isSecretaria &&
           status === "atendido" &&
           initialValues?.status !== "atendido" &&
           patient
@@ -247,8 +264,13 @@ function AppointmentFormBody({
       mapServerErrors(updated);
       return;
     }
+    if (isSecretaria && !values.doctor_id) {
+      setError("doctor_id", { message: "Seleccioná una odontóloga" });
+      return;
+    }
     const result = await createMutation.mutateAsync({
       patient_id: values.patient_id,
+      ...(isSecretaria ? { doctor_id: values.doctor_id } : {}),
       start_time: startTime,
       duration_minutes: values.duration_minutes,
       notes: values.notes,
@@ -445,12 +467,55 @@ function AppointmentFormBody({
         )}
       </fieldset>
 
-      <p className="text-sm text-muted-foreground">
-        Profesional:{" "}
-        <span className="font-medium text-foreground" data-testid="doctor-name">
-          {doctorName}
-        </span>
-      </p>
+      {showDoctorSelect ? (
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="appointment-doctor">Odontóloga *</Label>
+          <Controller
+            control={control}
+            name="doctor_id"
+            render={({ field }) => (
+              <Select
+                value={field.value}
+                onValueChange={(v) => {
+                  field.onChange(v);
+                  clearErrors("doctor_id");
+                }}
+              >
+                <SelectTrigger
+                  id="appointment-doctor"
+                  aria-invalid={!!errors.doctor_id}
+                  className="w-full sm:max-w-72"
+                >
+                  <SelectValue placeholder="Seleccioná una odontóloga" />
+                </SelectTrigger>
+                <SelectContent>
+                  {doctors.map((d) => (
+                    <SelectItem key={d.id} value={d.id}>
+                      <span
+                        aria-hidden
+                        className="size-3 rounded-sm"
+                        style={{ backgroundColor: d.calendar_color }}
+                      />
+                      {d.full_name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          />
+          {fieldError(errors.doctor_id?.message)}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Profesional:{" "}
+          <span
+            className="font-medium text-foreground"
+            data-testid="doctor-name"
+          >
+            {doctorName}
+          </span>
+        </p>
+      )}
 
       {errors.root && (
         <p role="alert" className="text-sm text-destructive">

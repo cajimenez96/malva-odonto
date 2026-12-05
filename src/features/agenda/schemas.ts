@@ -35,6 +35,8 @@ export type AppointmentsPayload = {
   currentUserId: string;
   /** Session user's full name (shown as the read-only "Profesional" in the appointment dialog). */
   currentUserName: string;
+  /** Session user's role: a secretaria manages any doctor's appointments, a doctor only her own. */
+  currentUserRole: Database["public"]["Enums"]["user_role"];
   appointments: AgendaAppointment[];
 };
 
@@ -59,6 +61,7 @@ const notesSchema = z.string().trim().max(1000, "Máximo 1000 caracteres");
 /** Browser-side form values (local date + time). Converted to an ISO instant before sending. */
 export const appointmentFormSchema = z.object({
   patient_id: z.string().uuid("Seleccioná un paciente"),
+  doctor_id: z.string(),
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Ingresá la fecha"),
   time: z.string().regex(/^\d{2}:\d{2}$/, "Ingresá la hora"),
   duration_minutes: durationSchema,
@@ -67,14 +70,16 @@ export const appointmentFormSchema = z.object({
 export type AppointmentFormValues = z.input<typeof appointmentFormSchema>;
 
 /**
- * Server payload. Strict on purpose: `doctor_id` / `created_by` / `status` are never
- * accepted from the client (the action takes them from the session), so any extra key is rejected.
+ * Server payload. Strict on purpose: `created_by` / `status` are never accepted from the
+ * client, so any extra key is rejected. `doctor_id` is read only for a secretaria (who books
+ * on behalf of a doctor, validated server-side); for a doctor it is ignored and the session id is used.
  */
 export const createAppointmentSchema = z.strictObject({
   patient_id: z.string().uuid("Seleccioná un paciente"),
   start_time: z.iso.datetime({ offset: true, error: "Fecha u hora inválida" }),
   duration_minutes: durationSchema,
   notes: notesSchema.transform((v) => (v === "" ? null : v)),
+  doctor_id: z.uuid("Seleccioná una odontóloga").optional(),
 });
 export type CreateAppointmentPayload = z.input<typeof createAppointmentSchema>;
 

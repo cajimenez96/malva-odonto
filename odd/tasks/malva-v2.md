@@ -11,7 +11,7 @@ Branch: feat/malva-v2 (from feat/malva-mvp) · Delivery: ask-on-risk · Checks: 
 ## Tasks
 - [x] T0 · S1–S5 · delegated (docs writer) · done: Product RF-21..27 + CU-04/05, Architecture §3/4/6, Planning Épica 6 MAL-17..21, DESIGN gold #DAAE5A brand-only. Parent removed unrequested "saldo en total" from RF-20.
 - [x] T1 · S1 · delegated (parallel unit) · done: logotipo /login, isotipo sidebar+mobile, icon.png/apple-icon.png, gold brand tokens, Atendido→neutral slate, unsaved→warning; Haiku PASS (gold button not visible on screens visited)
-- [ ] T6 · S5/Product §2 · pending · secretaria manages appointments of any doctor (UI gap)
+- [x] T6 · S5/Product §2 · delegated · done: secretaria creates/edits/deletes any doctor's appointments (required doctor select, server-validated active odontologa); doctors unchanged; Registrar atención doctor-only; Haiku verifier 7/7 incl. forgery · Risk: item 2 (permission path)
 - [ ] T2 · S2 · pending · Risk: item 2 (service-role key, user creation, role RLS)
 - [ ] T3 · S3 · pending
 - [ ] T4 · S4 · pending

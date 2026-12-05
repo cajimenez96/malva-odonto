@@ -44,6 +44,7 @@ export async function listAppointments(
   return success({
     currentUserId: profile.id,
     currentUserName: profile.full_name,
+    currentUserRole: profile.role,
     appointments: (data ?? []) as unknown as AgendaAppointment[],
   });
 }
@@ -82,8 +83,9 @@ export async function listDoctors(): Promise<ActionResult<AgendaDoctor[]>> {
 }
 
 /**
- * Creates an appointment. `doctor_id` and `created_by` come from the session, never from
- * the input (the schema is strict and has no such field). Status uses the DB default.
+ * Creates an appointment. `created_by` comes from the session. `doctor_id` comes from the
+ * payload only for a secretaria (validated as an active odontologa); for an odontologa it is
+ * always the session id and any client value is ignored. Status uses the DB default.
  */
 export async function createAppointment(
   input: unknown,
@@ -100,6 +102,32 @@ export async function createAppointment(
   if (!profile) return failure("Sesión no válida");
 
   const supabase = await createClient();
+
+  let doctorId = profile.id;
+  if (profile.role === "secretaria") {
+    const requested = parsed.data.doctor_id;
+    if (!requested) {
+      return failure("Seleccioná una odontóloga", {
+        doctor_id: ["Seleccioná una odontóloga"],
+      });
+    }
+    const { data: doctor } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", requested)
+      .eq("role", "odontologa")
+      .eq("is_active", true)
+      .maybeSingle();
+    if (!doctor) {
+      return failure("La odontóloga seleccionada no es válida", {
+        doctor_id: ["La odontóloga seleccionada no es válida"],
+      });
+    }
+    doctorId = doctor.id;
+  } else if (profile.role !== "odontologa") {
+    return failure("No tenés permiso para realizar esta acción");
+  }
+
   const { data, error } = await supabase
     .from("appointments")
     .insert({
@@ -107,7 +135,7 @@ export async function createAppointment(
       start_time: parsed.data.start_time,
       duration_minutes: parsed.data.duration_minutes,
       notes: parsed.data.notes,
-      doctor_id: profile.id,
+      doctor_id: doctorId,
       created_by: profile.id,
     })
     .select("id")
@@ -137,7 +165,7 @@ const FORBIDDEN_MESSAGE = "No tenés permiso para modificar este turno";
 
 /**
  * Updates date/time, duration, notes and status. Ownership is enforced by RLS (a doctor can
- * only update own appointments). RLS filters rows silently, so "0 rows affected" is treated
+ * only update own appointments; a secretaria any). RLS filters rows silently, so "0 rows affected" is treated
  * as a permission failure instead of trusting the UI.
  */
 export async function updateAppointment(

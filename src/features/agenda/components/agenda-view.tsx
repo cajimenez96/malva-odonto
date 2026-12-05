@@ -92,6 +92,7 @@ function AgendaContent() {
   }, []);
 
   const currentUserId = data?.currentUserId;
+  const isSecretaria = data?.currentUserRole === "secretaria";
   const openEdit = useCallback(
     (appointment: AgendaAppointment) => {
       const start = new Date(appointment.start_time);
@@ -100,7 +101,8 @@ function AgendaContent() {
         mode: "edit",
         appointmentId: appointment.id,
         doctorName: appointment.doctor.full_name,
-        readOnly: appointment.doctor_id !== currentUserId,
+        // Secretaria manages any doctor's appointments; a doctor only her own.
+        readOnly: !isSecretaria && appointment.doctor_id !== currentUserId,
         initialValues: {
           date: format(start, "yyyy-MM-dd"),
           time: format(start, "HH:mm"),
@@ -117,7 +119,7 @@ function AgendaContent() {
         },
       });
     },
-    [currentUserId],
+    [currentUserId, isSecretaria],
   );
 
   const appointments = useMemo(() => {
@@ -176,6 +178,8 @@ function AgendaContent() {
         initialValues={dialog.initialValues}
         appointmentId={dialog.appointmentId}
         readOnly={dialog.readOnly}
+        isSecretaria={isSecretaria}
+        doctors={doctors ?? []}
         doctorName={
           dialog.mode === "edit"
             ? (dialog.doctorName ?? "")
