@@ -37,6 +37,12 @@ export type QuickPatientInput = z.output<typeof quickPatientSchema>;
 
 export const patientSearchSchema = z.string().max(100);
 
+/** Non-zero balance a patient has with one doctor (> 0 owes, < 0 credit). */
+export type DoctorBalance = {
+  doctor: { id: string; full_name: string; calendar_color: string };
+  balance: number;
+};
+
 export type PatientListItem = {
   id: string;
   last_name: string;
@@ -44,7 +50,8 @@ export type PatientListItem = {
   phone: string;
   dni: string | null;
   health_insurance: string | null;
-  balance: number;
+  /** Per-doctor balances, non-zero only (empty = "Al día"). */
+  balances: DoctorBalance[];
 };
 
 export type CreatedPatient = {
@@ -88,5 +95,6 @@ export type PatientDetail = {
   medical_alerts: string[];
   anamnesis: AnamnesisData;
   general_notes: string | null;
-  balance: number;
+  /** Per-doctor balances, non-zero only (empty = "Al día"). */
+  balances: DoctorBalance[];
 };

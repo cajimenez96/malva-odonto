@@ -25,17 +25,23 @@ export type Database = {
           Tables: {
             "account_movements": {
                   Row: {
-                    "amount": number,"created_at": string,"description": string,"evolution_id": string | null,"id": string,"movement_date": string,"patient_id": string,"payment_method": Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
+                    "amount": number,"created_at": string,"description": string,"doctor_id": string,"evolution_id": string | null,"id": string,"movement_date": string,"patient_id": string,"payment_method": Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"description": string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"patient_id": string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
+                    "amount": number,"created_at"?: string,"description": string,"doctor_id": string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"patient_id": string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"description"?: string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"patient_id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by"?: string,"type"?: Database["public"]['Enums']["movement_type"]
+                    "amount"?: number,"created_at"?: string,"description"?: string,"doctor_id"?: string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"patient_id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by"?: string,"type"?: Database["public"]['Enums']["movement_type"]
                   }
                   Relationships: [
                     {
+      foreignKeyName: "account_movements_doctor_id_fkey"
+      columns: ["doctor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "account_movements_evolution_id_fkey"
       columns: ["evolution_id"]
 isOneToOne: false
@@ -210,11 +216,17 @@ isOneToOne: false
           Views: {
             "patient_balances": {
                   Row: {
-                    "balance": number | null,"patient_id": string,"total_charges": number | null,"total_payments": number | null
+                    "balance": number | null,"doctor_id": string,"patient_id": string,"total_charges": number | null,"total_payments": number | null
                   }
                   ComputedFields: never
                   Relationships: [
                     {
+      foreignKeyName: "account_movements_doctor_id_fkey"
+      columns: ["doctor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "account_movements_patient_id_fkey"
       columns: ["patient_id"]
 isOneToOne: false

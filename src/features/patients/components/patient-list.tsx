@@ -14,7 +14,7 @@ import {
 
 import { formatFullName } from "../format";
 import { usePatients } from "../queries";
-import { BalanceBadge } from "./balance-badge";
+import { DoctorBalanceBadges } from "./balance-badge";
 
 export function PatientList({ search }: { search: string }) {
   const { data, isPending, isError, refetch } = usePatients(search);
@@ -76,8 +76,11 @@ export function PatientList({ search }: { search: string }) {
                 </TableCell>
                 <TableCell>{p.phone}</TableCell>
                 <TableCell>{p.health_insurance ?? "—"}</TableCell>
-                <TableCell className="text-right">
-                  <BalanceBadge balance={p.balance} />
+                <TableCell>
+                  <DoctorBalanceBadges
+                    balances={p.balances}
+                    className="justify-end"
+                  />
                 </TableCell>
               </TableRow>
             ))}
@@ -99,7 +102,7 @@ export function PatientList({ search }: { search: string }) {
                 </span>
               )}
               <span className="mt-1">
-                <BalanceBadge balance={p.balance} />
+                <DoctorBalanceBadges balances={p.balances} />
               </span>
             </Link>
           </li>

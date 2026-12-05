@@ -4,6 +4,7 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 import type { Json } from "@/types/database.types";
 
+import { listAccountDoctors } from "../billing/doctors";
 import {
   anamnesisUpdateSchema,
   parseAnamnesis,
@@ -16,6 +17,7 @@ import {
   patientUpdateSchema,
   quickPatientSchema,
   type CreatedPatient,
+  type DoctorBalance,
   type PatientDetail,
   type PatientFormValues,
   type PatientListItem,
@@ -59,22 +61,43 @@ export async function listPatients(
   if (error) return failure("No se pudo cargar el listado de pacientes");
   if (!patients || patients.length === 0) return success([]);
 
-  const { data: balances, error: balanceError } = await supabase
-    .from("patient_balances")
-    .select("patient_id, balance")
-    .in(
-      "patient_id",
-      patients.map((p) => p.id),
-    );
-  if (balanceError) return failure("No se pudieron cargar los saldos");
-
-  const balanceById = new Map(
-    (balances ?? []).map((b) => [b.patient_id, Number(b.balance ?? 0)]),
+  const balancesById = await loadDoctorBalances(
+    supabase,
+    patients.map((p) => p.id),
   );
+  if (!balancesById) return failure("No se pudieron cargar los saldos");
 
   return success(
-    patients.map((p) => ({ ...p, balance: balanceById.get(p.id) ?? 0 })),
+    patients.map((p) => ({ ...p, balances: balancesById.get(p.id) ?? [] })),
   );
+}
+
+/** Non-zero balances per patient, one entry per doctor; null when a query fails. */
+async function loadDoctorBalances(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  patientIds: string[],
+): Promise<Map<string, DoctorBalance[]> | null> {
+  const [doctorsRes, balancesRes] = await Promise.all([
+    listAccountDoctors(supabase),
+    supabase
+      .from("patient_balances")
+      .select("patient_id, doctor_id, balance")
+      .in("patient_id", patientIds),
+  ]);
+  if (doctorsRes.error || balancesRes.error) return null;
+
+  const result = new Map<string, DoctorBalance[]>();
+  // Doctors are already sorted, so each patient's badges come out in a stable order.
+  for (const doctor of doctorsRes.data) {
+    for (const row of balancesRes.data ?? []) {
+      const balance = Number(row.balance ?? 0);
+      if (row.doctor_id !== doctor.id || balance === 0) continue;
+      const list = result.get(row.patient_id) ?? [];
+      list.push({ doctor, balance });
+      result.set(row.patient_id, list);
+    }
+  }
+  return result;
 }
 
 export async function createPatient(
@@ -125,17 +148,13 @@ export async function fetchPatientDetail(
   if (error) return failure("No se pudo cargar el paciente");
   if (!data) return success(null);
 
-  const { data: balanceRow, error: balanceError } = await supabase
-    .from("patient_balances")
-    .select("balance")
-    .eq("patient_id", id)
-    .maybeSingle();
-  if (balanceError) return failure("No se pudo cargar el saldo");
+  const balancesById = await loadDoctorBalances(supabase, [id]);
+  if (!balancesById) return failure("No se pudo cargar el saldo");
 
   return success({
     ...data,
     anamnesis: parseAnamnesis(data.anamnesis),
-    balance: Number(balanceRow?.balance ?? 0),
+    balances: balancesById.get(id) ?? [],
   });
 }
 

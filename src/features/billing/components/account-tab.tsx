@@ -10,7 +10,7 @@ import { formatARS } from "@/features/patients/format";
 import { cn } from "@/lib/utils";
 
 import { useAccount } from "../queries";
-import type { AccountSummary } from "../schemas";
+import type { AccountSummary, DoctorAccount } from "../schemas";
 import { ChargeDialog, PaymentDialog } from "./movement-dialogs";
 import { MovementsList } from "./movements-list";
 
@@ -77,27 +77,82 @@ function Summary({ summary }: { summary: AccountSummary }) {
   );
 }
 
+function DoctorSwitcher({
+  accounts,
+  selectedId,
+  onSelect,
+}: {
+  accounts: DoctorAccount[];
+  selectedId: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Cuenta de la doctora"
+      className="flex flex-wrap gap-1 rounded-lg bg-muted p-1"
+    >
+      {accounts.map(({ doctor }) => {
+        const selected = doctor.id === selectedId;
+        return (
+          <button
+            key={doctor.id}
+            type="button"
+            aria-pressed={selected}
+            data-testid="doctor-switch"
+            onClick={() => onSelect(doctor.id)}
+            className={cn(
+              "inline-flex min-h-9 flex-1 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors",
+              selected
+                ? "bg-background text-foreground shadow-sm"
+                : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            <span
+              aria-hidden
+              className="size-2.5 shrink-0 rounded-full"
+              style={{ backgroundColor: doctor.calendar_color }}
+            />
+            {doctor.full_name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AccountTab({ patientId }: { patientId: string }) {
   const { data, isPending, isError, refetch } = useAccount(patientId);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
+  const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
+
+  // Default to the logged-in doctor's own account.
+  const account = data
+    ? (data.accounts.find(
+        (a) => a.doctor.id === (selectedDoctorId ?? data.currentUser.id),
+      ) ?? data.accounts[0])
+    : undefined;
+  const isOwn = !!data && account?.doctor.id === data.currentUser.id;
 
   return (
     <div className="flex flex-col gap-4 pt-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-semibold">Cuenta corriente</h2>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setChargeOpen(true)}
-          >
-            <Plus aria-hidden /> Agregar cargo manual
-          </Button>
-          <Button type="button" onClick={() => setPaymentOpen(true)}>
-            <Wallet aria-hidden /> Registrar pago
-          </Button>
-        </div>
+        {isOwn && (
+          <div className="flex flex-wrap gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setChargeOpen(true)}
+            >
+              <Plus aria-hidden /> Agregar cargo manual
+            </Button>
+            <Button type="button" onClick={() => setPaymentOpen(true)}>
+              <Wallet aria-hidden /> Registrar pago
+            </Button>
+          </div>
+        )}
       </div>
 
       {isPending ? (
@@ -105,7 +160,7 @@ export function AccountTab({ patientId }: { patientId: string }) {
           <Skeleton className="h-20 w-full" />
           <Skeleton className="h-40 w-full" />
         </div>
-      ) : isError ? (
+      ) : isError || !account ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="text-sm text-destructive">
             No se pudo cargar la cuenta corriente.
@@ -116,17 +171,31 @@ export function AccountTab({ patientId }: { patientId: string }) {
         </div>
       ) : (
         <>
-          <Summary summary={data.summary} />
-          {data.movements.length === 0 ? (
+          <DoctorSwitcher
+            accounts={data.accounts}
+            selectedId={account.doctor.id}
+            onSelect={setSelectedDoctorId}
+          />
+          {!isOwn && (
+            <p
+              data-testid="read-only-note"
+              className="rounded-md bg-muted px-3 py-2 text-sm text-muted-foreground"
+            >
+              Solo lectura — cuenta de {account.doctor.full_name}
+            </p>
+          )}
+          <Summary summary={account.summary} />
+          {account.movements.length === 0 ? (
             <p className="py-8 text-center text-muted-foreground">
-              Todavía no hay movimientos en la cuenta de este paciente.
+              Todavía no hay movimientos en la cuenta de este paciente con{" "}
+              {account.doctor.full_name}.
             </p>
           ) : (
-            <MovementsList movements={data.movements} />
+            <MovementsList movements={account.movements} />
           )}
           <PaymentDialog
             patientId={patientId}
-            open={paymentOpen}
+            open={paymentOpen && isOwn}
             onOpenChange={setPaymentOpen}
             doctorName={data.currentUser.full_name}
           />
@@ -135,7 +204,7 @@ export function AccountTab({ patientId }: { patientId: string }) {
 
       <ChargeDialog
         patientId={patientId}
-        open={chargeOpen}
+        open={chargeOpen && isOwn}
         onOpenChange={setChargeOpen}
       />
     </div>

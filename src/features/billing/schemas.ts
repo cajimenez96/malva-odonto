@@ -136,9 +136,22 @@ export type AccountSummary = {
   balance: number;
 };
 
-export type AccountPayload = {
-  /** Logged-in doctor, shown read-only as "Odontóloga que recibe". */
-  currentUser: { id: string; full_name: string };
+/** A doctor owning an account (profile data needed to label and color it). */
+export type AccountDoctor = {
+  id: string;
+  full_name: string;
+  calendar_color: string;
+};
+
+export type DoctorAccount = {
+  doctor: AccountDoctor;
   summary: AccountSummary;
   movements: MovementItem[];
+};
+
+export type AccountPayload = {
+  /** Logged-in doctor: the only account she can write in. */
+  currentUser: { id: string; full_name: string };
+  /** One account per doctor (all doctors are always listed, zeros when empty). */
+  accounts: DoctorAccount[];
 };

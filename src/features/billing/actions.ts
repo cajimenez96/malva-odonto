@@ -6,11 +6,13 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
 import { getCurrentProfile } from "../auth/queries";
+import { listAccountDoctors } from "./doctors";
 import {
   addChargeSchema,
   patientIdSchema,
   registerPaymentSchema,
   type AccountPayload,
+  type AccountSummary,
   type MovementItem,
 } from "./schemas";
 
@@ -28,12 +30,15 @@ function insertFailure(error: { code?: string; message?: string }) {
   }
   if (error.code === "23503") return failure("El paciente no existe");
   if (error.code === "42501") {
-    return failure("No tenés permiso para registrar movimientos");
+    return failure("Solo podés registrar movimientos en tu propia cuenta.");
   }
   return failure("No se pudo registrar el movimiento. Intentá de nuevo");
 }
 
-/** Account summary (from `patient_balances`; no row = zeros) and movements, newest first. */
+/**
+ * One account per doctor (balance from `patient_balances`; no row = zeros) with its
+ * movements, newest first. Both doctors can read both accounts; writes are RLS-limited.
+ */
 export async function getAccount(
   patientId: string,
 ): Promise<ActionResult<AccountPayload>> {
@@ -44,16 +49,16 @@ export async function getAccount(
   if (!profile) return failure("Sesión no válida");
 
   const supabase = await createClient();
-  const [balanceRes, movementsRes] = await Promise.all([
+  const [doctorsRes, balanceRes, movementsRes] = await Promise.all([
+    listAccountDoctors(supabase),
     supabase
       .from("patient_balances")
-      .select("total_charges, total_payments, balance")
-      .eq("patient_id", parsedId.data)
-      .maybeSingle(),
+      .select("doctor_id, total_charges, total_payments, balance")
+      .eq("patient_id", parsedId.data),
     supabase
       .from("account_movements")
       .select(
-        `id, movement_date, type, amount, payment_method, description,
+        `id, doctor_id, movement_date, type, amount, payment_method, description,
          evolution_id, created_at,
          registered_by:profiles!registered_by(id, full_name)`,
       )
@@ -62,27 +67,44 @@ export async function getAccount(
       .order("created_at", { ascending: false }),
   ]);
 
-  if (balanceRes.error || movementsRes.error) {
+  if (doctorsRes.error || balanceRes.error || movementsRes.error) {
     return failure("No se pudo cargar la cuenta corriente");
   }
 
-  const movements = (movementsRes.data ?? []).map((m) => ({
-    ...m,
-    amount: Number(m.amount),
-  })) as unknown as MovementItem[];
+  const summaryByDoctor = new Map<string, AccountSummary>(
+    (balanceRes.data ?? []).map((b) => [
+      b.doctor_id,
+      {
+        totalCharges: Number(b.total_charges ?? 0),
+        totalPayments: Number(b.total_payments ?? 0),
+        balance: Number(b.balance ?? 0),
+      },
+    ]),
+  );
+
+  const movementsByDoctor = new Map<string, MovementItem[]>();
+  for (const { doctor_id, ...m } of movementsRes.data ?? []) {
+    const item = { ...m, amount: Number(m.amount) } as unknown as MovementItem;
+    const list = movementsByDoctor.get(doctor_id) ?? [];
+    list.push(item);
+    movementsByDoctor.set(doctor_id, list);
+  }
 
   return success({
     currentUser: { id: profile.id, full_name: profile.full_name },
-    summary: {
-      totalCharges: Number(balanceRes.data?.total_charges ?? 0),
-      totalPayments: Number(balanceRes.data?.total_payments ?? 0),
-      balance: Number(balanceRes.data?.balance ?? 0),
-    },
-    movements,
+    accounts: doctorsRes.data.map((doctor) => ({
+      doctor,
+      summary: summaryByDoctor.get(doctor.id) ?? {
+        totalCharges: 0,
+        totalPayments: 0,
+        balance: 0,
+      },
+      movements: movementsByDoctor.get(doctor.id) ?? [],
+    })),
   });
 }
 
-/** Registers a "pago"; `registered_by` is the session user. */
+/** Registers a "pago" in the session doctor's own account (`doctor_id` = `registered_by` = session user). */
 export async function registerPayment(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
@@ -103,6 +125,7 @@ export async function registerPayment(
     .insert({
       ...parsed.data,
       type: "pago",
+      doctor_id: profile.id,
       registered_by: profile.id,
     })
     .select("id")
@@ -112,7 +135,7 @@ export async function registerPayment(
   return success({ id: data.id });
 }
 
-/** Adds a manual "cargo" (no payment method); `registered_by` is the session user. */
+/** Adds a manual "cargo" (no payment method) to the session doctor's own account. */
 export async function addManualCharge(
   input: unknown,
 ): Promise<ActionResult<{ id: string }>> {
@@ -134,6 +157,7 @@ export async function addManualCharge(
       ...parsed.data,
       type: "cargo",
       payment_method: null,
+      doctor_id: profile.id,
       registered_by: profile.id,
     })
     .select("id")

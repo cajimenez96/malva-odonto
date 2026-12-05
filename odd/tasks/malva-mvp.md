@@ -20,7 +20,8 @@ Each spec is the matching story in `Planning.md`, verbatim and authoritative (HU
 - S13: Planning.md `MAL-13` — Registro y listado cronológico de Evoluciones Clínicas
 - S14: Planning.md `MAL-14` — Subida privada, compresión y visualización de RX (ImageKit)
 - S15: Planning.md `MAL-15` — Cuenta corriente del paciente (Cargos, Pagos y Saldo)
-- S16: Planning.md `MAL-16` — Deploy en Vercel, Cron de salud y pruebas end-to-end
+- S16: Planning.md `MAL-16` — Deploy en Vercel, Cron de salud y pruebas end-to-end. Deploy is done manually by the user (L16); our scope is the health cron config + local E2E.
+- S17: Per-doctor patient accounts. User: "No, cada doctora debe registrar sus propios pagos pendientes." + "la opcion es la A, una cuenta por doctora." Option A as offered: "cada cargo y cada pago pertenecen a una doctora. El paciente tiene un saldo separado con cada una y cada doctora solo puede cargar y cobrar en su propia cuenta."
 
 ## Tasks
 Route policy (user decision, L2): Opus orchestrates; development by Sonnet subagents; tests by Haiku subagents.
@@ -41,7 +42,8 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - [x] T13 · S13 · delegated · done (atomic RPC create_evolution_with_charge, SECURITY INVOKER; parent revoked anon EXECUTE; Haiku PASS 9/9) · Risk: item 2 (RLS ownership)
 - [~] T14 · S14 · delegated · PARTIAL: code done + security verified (Haiku: 401 no session, 403 secretaria, RLS, server-side ImageKit re-verification, client limits). PENDING real ImageKit e2e (upload, compression, signed URL expiry, unsigned 401/403, delete, PDF viewer) — needs IMAGEKIT_* creds from user · Risk: item 2 (private files, signed URLs)
 - [x] T15 · S15 · delegated · done (Debe/Haber columns; parent fixes: evolutions invalidate billing, BalanceBadge shows "A favor $X"; Haiku PASS 6/6)
-- [ ] T16 · S16 · delegated · Risk: item 5 (deploy) · needs Vercel access from user
+- [ ] T16 · S16 · user deploys manually; health cron config + local E2E (done locally: happy 8/8, offline fix 15eca09)
+- [x] T17 · S17 · delegated (user-mandated Sonnet writer) · done: doctor_id per movement, insert-own-account RLS, no client UPDATE/DELETE, per-doctor balances; Haiku verifier S15+S17 PASS 8/8 incl. Server Action forgery · Risk: item 2 (RLS write policies on account_movements)
 
 ## Log
 - L1 (2026-12-04, user): "Hola claudio, como estas? vamos a trabajar en este nuevo proyecto, es un sistema sencillo para gestion de turnos de una clinica dental que hoy cuenta con solo 2 doctoras que son hermanas y trabajan juntos. La idea es que leamos la documentacion. Aqui tenemos una documentacion para el producto, para la arquitectura, para el diseño y para la planificacion del desarrollo. Necesito que la sigamos para poder entregar el producto final"
@@ -57,3 +59,6 @@ Route policy (user decision, L2): Opus orchestrates; development by Sonnet subag
 - L11: T3 f049e10, T4 48c4dc5 (shadcn CLI moved to devDependencies; .playwright-mcp/ gitignored). T5: route guard lives in src/proxy.ts (Next 16 renamed middleware → proxy; Architecture.md says middleware.ts). NOTE for T14: proxy matcher skips paths ending in image extensions (also under /api/), so /api/files/* handlers MUST verify session + role themselves.
 - L12 (data-layer convention from T6, reuse in all features): `src/features/<domain>/schemas.ts` (Zod + types; FormValues raw vs Input parsed), `actions.ts` ("use server", Zod re-validation, RLS server client, returns `ActionResult<T>` from src/lib/action-result.ts via success()/failure(), friendly Spanish errors, 23505→field error), `queries.ts` (TanStack keys factory + useX/useCreateX hooks, invalidate on success), `components/`. Reusable `QuickPatientForm({ onCreated, onCancel })` for T10. Formatting helpers `formatARS`, `formatFullName` in src/features/patients/format.ts. Search is accent-sensitive (no unaccent) — possible polish.
 - L13 (T7): parent replaced writer workaround (generateStaticParams with nil uuid) by wrapping NavLinks/MobileNav in Suspense; parent fixed runtime "Date.now() while prerendering" errors from supabase auth client by `await connection()` in src/lib/supabase/server.ts createClient (reproduced 2 errors without, 0 with). Search "Gómez" showing Ruiz = placeholderData keeps previous results during ~2s fetch (PostgREST filter verified correct) → UX polish: show loading state while refetching. Polish: when page loads on a non-first tab, tab list scroll hides first tab (acceptable).
+- L14 (2026-12-05, user): "No, cada doctora debe registrar sus propios pagos pendientes."
+- L15 (2026-12-05, user): "tu consulta sobre las cuentas corrientes de cada paciente, la opcion es la A, una cuenta por doctora." Then: "perfecto, usamos supabase entonces." (Neon rejected: auth + RLS auth.uid() + supabase-js rewrite.)
+- L16 (2026-12-05, user): "Luego hare el despliegue de forma manual, no necesito ayuda en eso." .env.local holds DATABASE_URL + IMAGEKIT_*; NEXT_PUBLIC_SUPABASE_* missing → MAL-14 real e2e blocked until added.
