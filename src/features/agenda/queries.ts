@@ -9,6 +9,7 @@ import {
   hasAppointmentEvolution,
   listAppointments,
   listDoctors,
+  listWorkingHours,
   updateAppointment,
 } from "./actions";
 import type {
@@ -23,6 +24,7 @@ export const agendaKeys = {
   range: (range: AppointmentRange) =>
     [...agendaKeys.appointments(), range.from, range.to] as const,
   doctors: () => [...agendaKeys.all, "doctors"] as const,
+  workingHours: () => [...agendaKeys.all, "working-hours"] as const,
 };
 
 export function useAppointments(range: AppointmentRange) {
@@ -42,6 +44,18 @@ export function useDoctors() {
     queryKey: agendaKeys.doctors(),
     queryFn: async () => {
       const result = await listDoctors();
+      if (!result.ok) throw new Error(result.error);
+      return result.data;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useWorkingHours() {
+  return useQuery({
+    queryKey: agendaKeys.workingHours(),
+    queryFn: async () => {
+      const result = await listWorkingHours();
       if (!result.ok) throw new Error(result.error);
       return result.data;
     },

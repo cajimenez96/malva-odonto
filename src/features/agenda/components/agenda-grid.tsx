@@ -17,7 +17,12 @@ import {
 } from "../config";
 import { dayKey } from "../date-utils";
 import { layoutDayAppointments } from "../layout";
-import type { AgendaAppointment, AgendaView } from "../schemas";
+import type {
+  AgendaAppointment,
+  AgendaView,
+  WorkingHoursSlot,
+} from "../schemas";
+import { getOutsideRanges } from "../working-hours";
 import { AppointmentBlock } from "./appointment-block";
 
 const MINUTE_MS = 60_000;
@@ -52,6 +57,8 @@ export type AgendaGridProps = {
   /** Fired when an empty slot is clicked; `date` is the slot start (local time). */
   onSlotClick: (date: Date) => void;
   onAppointmentClick: (appointment: AgendaAppointment) => void;
+  /** Slots whose complement is shaded (empty = no shading). */
+  shadingSlots?: WorkingHoursSlot[];
 };
 
 export function AgendaGrid({
@@ -60,6 +67,7 @@ export function AgendaGrid({
   appointments,
   onSlotClick,
   onAppointmentClick,
+  shadingSlots = [],
 }: AgendaGridProps) {
   const now = useNowMinute();
   const gridHeight = SLOT_COUNT * ROW_HEIGHT;
@@ -133,6 +141,12 @@ export function AgendaGrid({
               day,
               byDay.get(dayKey(day)) ?? [],
             );
+            const outside = getOutsideRanges(
+              day.getDay(),
+              shadingSlots,
+              AGENDA_START_HOUR * 60,
+              AGENDA_END_HOUR * 60,
+            );
             const today = isToday(day);
             const nowMinutes = today
               ? differenceInMinutes(
@@ -181,6 +195,21 @@ export function AgendaGrid({
                       i === 0 && "border-t-0",
                     )}
                     style={{ height: ROW_HEIGHT }}
+                  />
+                ))}
+
+                {outside.map((r) => (
+                  <div
+                    key={r.from}
+                    aria-hidden
+                    data-testid="outside-hours"
+                    className="pointer-events-none absolute right-0 left-0 bg-muted/60"
+                    style={{
+                      top:
+                        ((r.from - AGENDA_START_HOUR * 60) / SLOT_MINUTES) *
+                        ROW_HEIGHT,
+                      height: ((r.to - r.from) / SLOT_MINUTES) * ROW_HEIGHT,
+                    }}
                   />
                 ))}
 

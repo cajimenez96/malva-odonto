@@ -26,6 +26,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { QuickPatientForm } from "@/features/patients/components/quick-patient-form";
 import { cn } from "@/lib/utils";
+import { addMinutes } from "date-fns";
 
 import {
   useCheckAppointmentEvolution,
@@ -43,7 +44,9 @@ import {
   type AgendaDoctor,
   type AppointmentStatus,
   type PickedPatient,
+  type WorkingHoursByDoctor,
 } from "../schemas";
+import { doctorTitle, isOutsideWorkingHours } from "../working-hours";
 import { AttendedDialog, type AttendedTarget } from "./attended-dialog";
 import { PatientPicker } from "./patient-picker";
 import { statusLabel } from "./status-chip";
@@ -76,6 +79,10 @@ export type AppointmentDialogProps = {
   isSecretaria?: boolean;
   /** Active doctors, for the secretaria's doctor select. */
   doctors?: AgendaDoctor[];
+  /** Weekly schedules per doctor: saving outside them asks for confirmation (never blocks). */
+  workingHours?: WorkingHoursByDoctor;
+  /** Owner of the appointment (edit) or the session doctor (create by an odontologa). */
+  doctorId?: string;
 };
 
 /**
@@ -92,6 +99,8 @@ export function AppointmentDialog({
   readOnly = false,
   isSecretaria = false,
   doctors = [],
+  workingHours,
+  doctorId,
 }: AppointmentDialogProps) {
   // "Registrar atención" is offered after the appointment dialog closes, so it lives here.
   const [attended, setAttended] = useState<AttendedTarget | null>(null);
@@ -131,6 +140,8 @@ export function AppointmentDialog({
               readOnly={readOnly}
               isSecretaria={isSecretaria}
               doctors={doctors}
+              workingHours={workingHours}
+              doctorId={doctorId}
               onClose={() => onOpenChange(false)}
               onAttended={(target) => {
                 setAttended(target);
@@ -152,6 +163,8 @@ function AppointmentFormBody({
   readOnly = false,
   isSecretaria = false,
   doctors = [],
+  workingHours,
+  doctorId,
   onClose,
   onAttended,
 }: Omit<AppointmentDialogProps, "open" | "onOpenChange"> & {
@@ -172,6 +185,10 @@ function AppointmentFormBody({
     initialValues?.patient ?? null,
   );
   const [creatingPatient, setCreatingPatient] = useState(false);
+  /** Doctor title shown while the "outside working hours" confirmation is open. */
+  const [outsideHoursTitle, setOutsideHoursTitle] = useState<string | null>(
+    null,
+  );
 
   const {
     register,
@@ -227,12 +244,7 @@ function AppointmentFormBody({
     if (!mapped) setError("root", { message: result.error });
   };
 
-  const onSubmit = handleSubmit(async (values) => {
-    const startTime = toStartTimeIso(values.date, values.time);
-    if (!startTime) {
-      setError("time", { message: "Fecha u hora inválida" });
-      return;
-    }
+  const save = async (values: AppointmentFormValues, startTime: string) => {
     if (mode === "edit") {
       if (!appointmentId || readOnly) return;
       const updated = await updateMutation.mutateAsync({
@@ -264,10 +276,6 @@ function AppointmentFormBody({
       mapServerErrors(updated);
       return;
     }
-    if (isSecretaria && !values.doctor_id) {
-      setError("doctor_id", { message: "Seleccioná una odontóloga" });
-      return;
-    }
     const result = await createMutation.mutateAsync({
       patient_id: values.patient_id,
       ...(isSecretaria ? { doctor_id: values.doctor_id } : {}),
@@ -281,6 +289,60 @@ function AppointmentFormBody({
       return;
     }
     mapServerErrors(result);
+  };
+
+  /** Doctor the appointment belongs to, for the working-hours check. */
+  const resolveDoctor = (values: AppointmentFormValues) => {
+    if (mode === "create" && isSecretaria) {
+      const doctor = doctors.find((d) => d.id === values.doctor_id);
+      return { id: values.doctor_id, name: doctor?.full_name ?? doctorName };
+    }
+    return { id: doctorId, name: doctorName };
+  };
+
+  const onSubmit = handleSubmit(async (values) => {
+    const startTime = toStartTimeIso(values.date, values.time);
+    if (!startTime) {
+      setError("time", { message: "Fecha u hora inválida" });
+      return;
+    }
+    if (mode === "create" && isSecretaria && !values.doctor_id) {
+      setError("doctor_id", { message: "Seleccioná una odontóloga" });
+      return;
+    }
+    // Editing only the status/notes of an existing appointment is not a new time choice.
+    const timeChanged =
+      mode === "create" ||
+      values.date !== initialValues?.date ||
+      values.time !== initialValues?.time ||
+      values.duration_minutes !== initialValues?.duration_minutes;
+    if (timeChanged) {
+      const doctor = resolveDoctor(values);
+      const start = new Date(startTime);
+      const slots = (doctor.id && workingHours?.[doctor.id]) || [];
+      if (
+        isOutsideWorkingHours(
+          start,
+          addMinutes(start, values.duration_minutes),
+          slots,
+        )
+      ) {
+        setOutsideHoursTitle(doctorTitle(doctor.name));
+        return;
+      }
+    }
+    await save(values, startTime);
+  });
+
+  // Confirmed from the warning: re-validates the current form values and saves.
+  const onConfirmOutsideHours = handleSubmit(async (values) => {
+    setOutsideHoursTitle(null);
+    const startTime = toStartTimeIso(values.date, values.time);
+    if (!startTime) {
+      setError("time", { message: "Fecha u hora inválida" });
+      return;
+    }
+    await save(values, startTime);
   });
 
   const onDelete = async () => {
@@ -559,6 +621,29 @@ function AppointmentFormBody({
               onClick={onDelete}
             >
               {deleteMutation.isPending ? "Eliminando..." : "Sí, eliminar"}
+            </Button>
+          </div>
+        </div>
+      ) : outsideHoursTitle ? (
+        <div
+          role="alertdialog"
+          aria-label="Confirmar turno fuera de horario"
+          className="flex flex-col gap-3 rounded-md border border-warning/40 bg-warning-soft p-3"
+        >
+          <p className="text-sm font-medium">
+            Este turno está fuera del horario de atención de {outsideHoursTitle}
+            . ¿Querés guardarlo igual?
+          </p>
+          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOutsideHoursTitle(null)}
+            >
+              No, volver
+            </Button>
+            <Button type="button" onClick={onConfirmOutsideHours}>
+              Sí, guardar igual
             </Button>
           </div>
         </div>

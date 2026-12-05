@@ -30,6 +30,15 @@ export type AgendaDoctor = {
   calendar_color: string;
 };
 
+export type WorkingHoursSlot = {
+  weekday: number;
+  start_time: string;
+  end_time: string;
+};
+
+/** Weekly schedule per doctor id ("HH:MM" local times, weekday 0 = Sunday). */
+export type WorkingHoursByDoctor = Record<string, WorkingHoursSlot[]>;
+
 export type AppointmentsPayload = {
   /** Session user id, resolved server-side. Used for "Mis turnos" and ownership checks. */
   currentUserId: string;

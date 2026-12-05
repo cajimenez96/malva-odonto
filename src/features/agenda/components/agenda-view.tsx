@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { MOBILE_BREAKPOINT_QUERY } from "../config";
 import type { AgendaAppointment } from "../schemas";
 import { formatRangeLabel, getRange, getVisibleDays } from "../date-utils";
-import { useAppointments, useDoctors } from "../queries";
+import { useAppointments, useDoctors, useWorkingHours } from "../queries";
 import { useAgendaStore } from "../store";
 import { AgendaGrid } from "./agenda-grid";
 import { AgendaToolbar } from "./agenda-toolbar";
@@ -69,12 +69,14 @@ function AgendaContent() {
   const { data, isPending, isError, isPlaceholderData, refetch } =
     useAppointments(range);
   const { data: doctors } = useDoctors();
+  const { data: workingHours } = useWorkingHours();
 
   const [dialog, setDialog] = useState<{
     open: boolean;
     mode: "create" | "edit";
     initialValues: AppointmentInitialValues;
     appointmentId?: string;
+    doctorId?: string;
     doctorName?: string;
     readOnly: boolean;
   }>({ open: false, mode: "create", initialValues: {}, readOnly: false });
@@ -100,6 +102,7 @@ function AgendaContent() {
         open: true,
         mode: "edit",
         appointmentId: appointment.id,
+        doctorId: appointment.doctor_id,
         doctorName: appointment.doctor.full_name,
         // Secretaria manages any doctor's appointments; a doctor only her own.
         readOnly: !isSecretaria && appointment.doctor_id !== currentUserId,
@@ -121,6 +124,15 @@ function AgendaContent() {
     },
     [currentUserId, isSecretaria],
   );
+
+  // Grid columns are days, not doctors, so one schedule shades the grid: an odontologa sees
+  // her own; a secretaria sees the union of every doctor's hours (shaded = nobody attends).
+  const shadingSlots = useMemo(() => {
+    if (!workingHours || !currentUserId) return [];
+    return isSecretaria
+      ? Object.values(workingHours).flat()
+      : (workingHours[currentUserId] ?? []);
+  }, [workingHours, currentUserId, isSecretaria]);
 
   const appointments = useMemo(() => {
     if (!data) return [];
@@ -168,6 +180,7 @@ function AgendaContent() {
             appointments={appointments}
             onSlotClick={openCreate}
             onAppointmentClick={openEdit}
+            shadingSlots={shadingSlots}
           />
         </div>
       )}
@@ -180,6 +193,8 @@ function AgendaContent() {
         readOnly={dialog.readOnly}
         isSecretaria={isSecretaria}
         doctors={doctors ?? []}
+        workingHours={workingHours}
+        doctorId={dialog.mode === "edit" ? dialog.doctorId : currentUserId}
         doctorName={
           dialog.mode === "edit"
             ? (dialog.doctorName ?? "")

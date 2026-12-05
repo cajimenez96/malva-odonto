@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { callAction } from "@/lib/action-result";
+import { agendaKeys } from "@/features/agenda/queries";
 
 import {
   getMyProfile,
@@ -66,6 +67,10 @@ export function useSaveMyWorkingHours() {
       callAction(() => saveMyWorkingHours(slots)),
     onSuccess: (result) => {
       if (result.ok) {
+        // The agenda shades and warns from these hours.
+        void queryClient.invalidateQueries({
+          queryKey: agendaKeys.workingHours(),
+        });
         return queryClient.invalidateQueries({ queryKey: profileKeys.me() });
       }
     },

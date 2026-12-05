@@ -15,6 +15,7 @@ import {
   type AgendaDoctor,
   type AppointmentRange,
   type AppointmentsPayload,
+  type WorkingHoursByDoctor,
 } from "./schemas";
 
 /** Appointments overlapping [from, to), with patient name and doctor info. */
@@ -80,6 +81,32 @@ export async function listDoctors(): Promise<ActionResult<AgendaDoctor[]>> {
     .order("full_name", { ascending: true });
   if (error) return failure("No se pudieron cargar las doctoras");
   return success(data ?? []);
+}
+
+/** Weekly working hours of every doctor (readable by any authenticated user), keyed by profile id. */
+export async function listWorkingHours(): Promise<
+  ActionResult<WorkingHoursByDoctor>
+> {
+  const profile = await getCurrentProfile();
+  if (!profile) return failure("Sesión no válida");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("working_hours")
+    .select("profile_id, weekday, start_time, end_time")
+    .order("weekday")
+    .order("start_time");
+  if (error) return failure("No se pudieron cargar los horarios de atención");
+
+  const byDoctor: WorkingHoursByDoctor = {};
+  for (const h of data ?? []) {
+    (byDoctor[h.profile_id] ??= []).push({
+      weekday: h.weekday,
+      start_time: h.start_time.slice(0, 5),
+      end_time: h.end_time.slice(0, 5),
+    });
+  }
+  return success(byDoctor);
 }
 
 /**
