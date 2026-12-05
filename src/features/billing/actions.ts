@@ -61,7 +61,7 @@ export async function getAccount(
       .from("account_movements")
       .select(
         `id, doctor_id, movement_date, type, amount, payment_method, description,
-         evolution_id, created_at,
+         notes, evolution_id, created_at,
          registered_by:profiles!registered_by(id, full_name)`,
       )
       .eq("patient_id", parsedId.data)

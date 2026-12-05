@@ -90,10 +90,13 @@ export const paymentFormSchema = z.object({
 });
 export type PaymentFormValues = z.input<typeof paymentFormSchema>;
 
+const chargeNotes = z.string().trim().max(1000, "Máximo 1000 caracteres");
+
 export const chargeFormSchema = z.object({
   movement_date: dateSchema,
   amount: amountText,
   description: chargeDescription,
+  notes: chargeNotes,
 });
 export type ChargeFormValues = z.input<typeof chargeFormSchema>;
 
@@ -114,6 +117,7 @@ export const addChargeSchema = z.strictObject({
   movement_date: dateSchema,
   amount: amountNumber,
   description: chargeDescription,
+  notes: chargeNotes.transform((v) => (v === "" ? null : v)),
 });
 export type AddChargePayload = z.input<typeof addChargeSchema>;
 
@@ -126,6 +130,8 @@ export type MovementItem = {
   amount: number;
   payment_method: PaymentMethod | null;
   description: string;
+  /** Optional free-text detail of the movement. */
+  notes: string | null;
   evolution_id: string | null;
   created_at: string;
   registered_by: { id: string; full_name: string } | null;

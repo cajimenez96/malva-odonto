@@ -305,7 +305,12 @@ function ChargeForm({
     formState: { errors },
   } = useForm<ChargeFormValues>({
     resolver: zodResolver(chargeFormSchema),
-    defaultValues: { movement_date: today(), amount: "", description: "" },
+    defaultValues: {
+      movement_date: today(),
+      amount: "",
+      description: "",
+      notes: "",
+    },
   });
 
   const onSubmit = handleSubmit(async (values) => {
@@ -314,6 +319,7 @@ function ChargeForm({
       movement_date: values.movement_date,
       amount: parseAmount(values.amount) as number,
       description: values.description,
+      notes: values.notes,
     });
     if (result.ok) {
       toast.success("Cargo agregado");
@@ -321,7 +327,12 @@ function ChargeForm({
       return;
     }
     let mapped = false;
-    for (const field of ["movement_date", "amount", "description"] as const) {
+    for (const field of [
+      "movement_date",
+      "amount",
+      "description",
+      "notes",
+    ] as const) {
       const message = result.fieldErrors?.[field]?.[0];
       if (message) {
         setError(field, { message });
@@ -365,6 +376,17 @@ function ChargeForm({
           {...register("description")}
         />
         {fieldError(errors.description?.message)}
+      </div>
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="charge-notes">Descripción</Label>
+        <Textarea
+          id="charge-notes"
+          rows={3}
+          placeholder="Opcional: detalle de lo realizado"
+          aria-invalid={!!errors.notes}
+          {...register("notes")}
+        />
+        {fieldError(errors.notes?.message)}
       </div>
 
       {errors.root && (

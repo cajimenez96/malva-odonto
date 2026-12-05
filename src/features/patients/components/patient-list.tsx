@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ChevronRight } from "lucide-react";
 
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -18,6 +20,7 @@ import { DoctorBalanceBadges } from "./balance-badge";
 
 export function PatientList({ search }: { search: string }) {
   const { data, isPending, isError, refetch } = usePatients(search);
+  const router = useRouter();
 
   if (isPending) {
     return (
@@ -61,15 +64,23 @@ export function PatientList({ search }: { search: string }) {
               <TableHead>Teléfono</TableHead>
               <TableHead>Obra social</TableHead>
               <TableHead className="text-right">Saldo</TableHead>
+              <TableHead className="w-10">
+                <span className="sr-only">Abrir ficha</span>
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {data.map((p) => (
-              <TableRow key={p.id}>
+              <TableRow
+                key={p.id}
+                className="cursor-pointer"
+                onClick={() => router.push(`/pacientes/${p.id}`)}
+              >
                 <TableCell>
                   <Link
                     href={`/pacientes/${p.id}`}
-                    className="font-medium hover:underline"
+                    className="font-medium hover:underline focus-visible:underline"
+                    onClick={(e) => e.stopPropagation()}
                   >
                     {formatFullName(p)}
                   </Link>
@@ -82,6 +93,9 @@ export function PatientList({ search }: { search: string }) {
                     className="justify-end"
                   />
                 </TableCell>
+                <TableCell className="text-muted-foreground">
+                  <ChevronRight className="size-4" aria-hidden="true" />
+                </TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -92,18 +106,24 @@ export function PatientList({ search }: { search: string }) {
           <li key={p.id}>
             <Link
               href={`/pacientes/${p.id}`}
-              className="flex flex-col gap-1 rounded-lg border bg-card p-4"
+              className="flex items-center gap-2 rounded-lg border bg-card p-4"
             >
-              <span className="font-medium">{formatFullName(p)}</span>
-              <span className="text-sm text-muted-foreground">{p.phone}</span>
-              {p.health_insurance && (
-                <span className="text-sm text-muted-foreground">
-                  {p.health_insurance}
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <span className="font-medium">{formatFullName(p)}</span>
+                <span className="text-sm text-muted-foreground">{p.phone}</span>
+                {p.health_insurance && (
+                  <span className="text-sm text-muted-foreground">
+                    {p.health_insurance}
+                  </span>
+                )}
+                <span className="mt-1">
+                  <DoctorBalanceBadges balances={p.balances} />
                 </span>
-              )}
-              <span className="mt-1">
-                <DoctorBalanceBadges balances={p.balances} />
               </span>
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
             </Link>
           </li>
         ))}

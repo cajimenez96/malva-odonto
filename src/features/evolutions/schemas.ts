@@ -47,6 +47,19 @@ export function parseFee(raw: string): number | null {
   return n > 0 && n <= MAX_FEE ? n : null;
 }
 
+/**
+ * "Registrar atención" dialog values (attended appointment). `amount` is optional and parsed
+ * on submit with the es-AR rules of billing; `description` is stored as the evolution's
+ * observations.
+ */
+export const attendedFormSchema = z.object({
+  treatment: treatmentSchema,
+  description: z.string().trim().max(2000, "Máximo 2000 caracteres"),
+  tooth_number: z.string().trim().max(20, "Máximo 20 caracteres"),
+  amount: z.string().trim(),
+});
+export type AttendedFormValues = z.input<typeof attendedFormSchema>;
+
 const evolutionFields = {
   evolution_date: dateSchema,
   tooth_number: optionalText(20),
@@ -62,6 +75,8 @@ const evolutionFields = {
  */
 export const createEvolutionSchema = z.strictObject({
   patient_id: z.uuid("Paciente inválido"),
+  /** Originating appointment (attended flow). Ownership is validated inside the RPC. */
+  appointment_id: z.uuid("Turno inválido").nullish(),
   ...evolutionFields,
   fee: z
     .number({ error: "Ingresá un monto válido" })

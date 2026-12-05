@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "account_movements": {
                   Row: {
-                    "amount": number,"created_at": string,"description": string,"doctor_id": string,"evolution_id": string | null,"id": string,"movement_date": string,"patient_id": string,"payment_method": Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
+                    "amount": number,"created_at": string,"description": string,"doctor_id": string,"evolution_id": string | null,"id": string,"movement_date": string,"notes": string | null,"patient_id": string,"payment_method": Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"description": string,"doctor_id": string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"patient_id": string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
+                    "amount": number,"created_at"?: string,"description": string,"doctor_id": string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"notes"?: string | null,"patient_id": string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"description"?: string,"doctor_id"?: string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"patient_id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by"?: string,"type"?: Database["public"]['Enums']["movement_type"]
+                    "amount"?: number,"created_at"?: string,"description"?: string,"doctor_id"?: string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"notes"?: string | null,"patient_id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by"?: string,"type"?: Database["public"]['Enums']["movement_type"]
                   }
                   Relationships: [
                     {
@@ -238,7 +238,7 @@ isOneToOne: false
           }
           Functions: {
             "create_evolution_with_charge":
-{ Args: { "p_evolution_date": string,"p_fee": number,"p_lesion_location": string,"p_observations": string,"p_patient_id": string,"p_rx_notes": string,"p_tooth_number": string,"p_treatment": string }; Returns: {
+{ Args: { "p_appointment_id"?: string,"p_evolution_date": string,"p_fee": number,"p_lesion_location": string,"p_observations": string,"p_patient_id": string,"p_rx_notes": string,"p_tooth_number": string,"p_treatment": string }; Returns: {
               "appointment_id": string | null,
 "created_at": string,
 "doctor_id": string,

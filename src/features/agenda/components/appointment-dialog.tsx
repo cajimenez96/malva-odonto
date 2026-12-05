@@ -28,6 +28,7 @@ import { QuickPatientForm } from "@/features/patients/components/quick-patient-f
 import { cn } from "@/lib/utils";
 
 import {
+  useCheckAppointmentEvolution,
   useCreateAppointment,
   useDeleteAppointment,
   useUpdateAppointment,
@@ -42,6 +43,7 @@ import {
   type AppointmentStatus,
   type PickedPatient,
 } from "../schemas";
+import { AttendedDialog, type AttendedTarget } from "./attended-dialog";
 import { PatientPicker } from "./patient-picker";
 import { statusLabel } from "./status-chip";
 
@@ -84,37 +86,52 @@ export function AppointmentDialog({
   doctorName,
   readOnly = false,
 }: AppointmentDialogProps) {
+  // "Registrar atención" is offered after the appointment dialog closes, so it lives here.
+  const [attended, setAttended] = useState<AttendedTarget | null>(null);
+  const [attendedOpen, setAttendedOpen] = useState(false);
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>
-            {mode === "create"
-              ? "Nuevo turno"
-              : readOnly
-                ? "Detalle del turno"
-                : "Editar turno"}
-          </DialogTitle>
-          <DialogDescription>
-            {mode === "create"
-              ? "Elegí el paciente, el horario y la duración."
-              : readOnly
-                ? "Podés ver los datos, pero no modificarlos."
-                : "Modificá los datos del turno."}
-          </DialogDescription>
-        </DialogHeader>
-        {open ? (
-          <AppointmentFormBody
-            mode={mode}
-            initialValues={initialValues}
-            appointmentId={appointmentId}
-            doctorName={doctorName}
-            readOnly={readOnly}
-            onClose={() => onOpenChange(false)}
-          />
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <>
+      <AttendedDialog
+        target={attended}
+        open={attendedOpen}
+        onOpenChange={setAttendedOpen}
+      />
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              {mode === "create"
+                ? "Nuevo turno"
+                : readOnly
+                  ? "Detalle del turno"
+                  : "Editar turno"}
+            </DialogTitle>
+            <DialogDescription>
+              {mode === "create"
+                ? "Elegí el paciente, el horario y la duración."
+                : readOnly
+                  ? "Podés ver los datos, pero no modificarlos."
+                  : "Modificá los datos del turno."}
+            </DialogDescription>
+          </DialogHeader>
+          {open ? (
+            <AppointmentFormBody
+              mode={mode}
+              initialValues={initialValues}
+              appointmentId={appointmentId}
+              doctorName={doctorName}
+              readOnly={readOnly}
+              onClose={() => onOpenChange(false)}
+              onAttended={(target) => {
+                setAttended(target);
+                setAttendedOpen(true);
+              }}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }
 
@@ -125,9 +142,12 @@ function AppointmentFormBody({
   doctorName,
   readOnly = false,
   onClose,
+  onAttended,
 }: Omit<AppointmentDialogProps, "open" | "onOpenChange"> & {
   onClose: () => void;
+  onAttended: (target: AttendedTarget) => void;
 }) {
+  const checkEvolution = useCheckAppointmentEvolution();
   const createMutation = useCreateAppointment();
   const updateMutation = useUpdateAppointment();
   const deleteMutation = useDeleteAppointment();
@@ -210,6 +230,17 @@ function AppointmentFormBody({
       });
       if (updated.ok) {
         toast.success("Turno actualizado");
+        // Only the appointment's doctor reaches this point (non-owners are read-only).
+        if (
+          status === "atendido" &&
+          initialValues?.status !== "atendido" &&
+          patient
+        ) {
+          const link = await checkEvolution.mutateAsync(appointmentId);
+          if (link.ok && !link.data.linked) {
+            onAttended({ appointmentId, patient, date: values.date });
+          }
+        }
         onClose();
         return;
       }

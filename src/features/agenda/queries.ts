@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   createAppointment,
   deleteAppointment,
+  hasAppointmentEvolution,
   listAppointments,
   listDoctors,
   updateAppointment,
@@ -95,5 +96,13 @@ export function useDeleteAppointment() {
         });
       }
     },
+  });
+}
+
+/** Resolves with the full ActionResult; used right after marking an appointment "atendido". */
+export function useCheckAppointmentEvolution() {
+  return useMutation({
+    mutationFn: (appointmentId: string) =>
+      callAction(() => hasAppointmentEvolution(appointmentId)),
   });
 }

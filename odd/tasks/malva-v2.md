@@ -10,11 +10,12 @@ Branch: feat/malva-v2 (from feat/malva-mvp) · Delivery: ask-on-risk · Checks: 
 
 ## Tasks
 - [x] T0 · S1–S5 · delegated (docs writer) · done: Product RF-21..27 + CU-04/05, Architecture §3/4/6, Planning Épica 6 MAL-17..21, DESIGN gold #DAAE5A brand-only. Parent removed unrequested "saldo en total" from RF-20.
-- [ ] T1 · S1 · pending
+- [x] T1 · S1 · delegated (parallel unit) · done: logotipo /login, isotipo sidebar+mobile, icon.png/apple-icon.png, gold brand tokens, Atendido→neutral slate, unsaved→warning; Haiku PASS (gold button not visible on screens visited)
+- [ ] T6 · S5/Product §2 · pending · secretaria manages appointments of any doctor (UI gap)
 - [ ] T2 · S2 · pending · Risk: item 2 (service-role key, user creation, role RLS)
 - [ ] T3 · S3 · pending
 - [ ] T4 · S4 · pending
-- [ ] T5 · S5 · pending
+- [x] T5 · S5 · delegated (parallel unit) · done: RPC p_appointment_id (appointment_mismatch, unique), AttendedDialog, movements.notes, clickable patient rows; Haiku PASS 8/8 · Risk: item 3 (RPC signature; sole caller updated)
 
 ## Log
 - L1 (2026-12-05, user): "la pagina esta quedando increible, bastante intuitiva y facil de manejar. Te propongo mejoras, podriamos documentarlas tanto a nivel producto, arquitectura y planificacion y luego enviar a los agentes a trabajar para mantener la misma mecanica." + points 1–3 (quoted in S1–S5).
@@ -22,3 +23,4 @@ Branch: feat/malva-v2 (from feat/malva-mvp) · Delivery: ask-on-risk · Checks: 
 - L3 (2026-12-05, user): "perfecto, mantengamos reglas" — payment rules unchanged.
 - L4: Orange audit: #FB923C used for "Atendido" status, odontogram "Cambios sin guardar", and secondary button/badge variant; not used for error/success. Gold would be confused with amber warning ("Ausente"), hence the semantic split.
 - L5: Docs writer found clinical SELECT policies use USING (true) (patients, appointments, movements…) → v2 migration must exclude 'administrador' from clinical tables (T2).
+- L6: Haiku found pre-existing MVP gap: secretaria sees every appointment read-only (agenda-view readOnly = doctor_id !== currentUserId) although Product matrix + RLS allow her to create/edit any doctor's appointments. Fix as T6.

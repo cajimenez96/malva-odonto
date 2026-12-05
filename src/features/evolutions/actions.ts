@@ -85,6 +85,7 @@ export async function createEvolution(
     p_rx_notes: p.rx_notes as string,
     p_observations: p.observations as string,
     p_fee: p.fee as number,
+    p_appointment_id: (p.appointment_id ?? null) as string,
   });
 
   if (error) {
@@ -93,6 +94,12 @@ export async function createEvolution(
     }
     if (error.code === "23503") {
       return failure("El paciente seleccionado no existe");
+    }
+    if (error.message === "appointment_mismatch") {
+      return failure("El turno no corresponde a este paciente o a tu agenda");
+    }
+    if (error.code === "23505") {
+      return failure("Este turno ya tiene una atención registrada");
     }
     if (error.code === "23514") {
       return failure("El arancel debe ser mayor a 0", {

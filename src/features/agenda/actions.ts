@@ -48,6 +48,26 @@ export async function listAppointments(
   });
 }
 
+/** Whether an evolution is already linked to the appointment (attended flow is offered once). */
+export async function hasAppointmentEvolution(
+  appointmentId: string,
+): Promise<ActionResult<{ linked: boolean }>> {
+  const parsedId = appointmentIdSchema.safeParse(appointmentId);
+  if (!parsedId.success) return failure("Turno inválido");
+
+  const profile = await getCurrentProfile();
+  if (!profile) return failure("Sesión no válida");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clinical_evolutions")
+    .select("id")
+    .eq("appointment_id", parsedId.data)
+    .limit(1);
+  if (error) return failure("No se pudo verificar la atención del turno");
+  return success({ linked: (data ?? []).length > 0 });
+}
+
 /** Active doctors, for the agenda color legend. */
 export async function listDoctors(): Promise<ActionResult<AgendaDoctor[]>> {
   const supabase = await createClient();

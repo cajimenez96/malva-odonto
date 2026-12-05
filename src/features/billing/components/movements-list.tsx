@@ -36,6 +36,15 @@ function MethodBadge({ movement }: { movement: MovementItem }) {
   );
 }
 
+function MovementNotes({ movement }: { movement: MovementItem }) {
+  if (!movement.notes) return null;
+  return (
+    <p className="mt-0.5 text-xs break-words whitespace-pre-line text-muted-foreground">
+      {movement.notes}
+    </p>
+  );
+}
+
 /** Debe (cargos) and Haber (pagos) live in separate columns: never mixed (RF-17). */
 export function MovementsList({ movements }: { movements: MovementItem[] }) {
   return (
@@ -61,6 +70,7 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
                   {m.description}
                   <EvolutionTag movement={m} />
                   <MethodBadge movement={m} />
+                  <MovementNotes movement={m} />
                 </TableCell>
                 <TableCell className="text-right font-medium whitespace-nowrap text-error">
                   {m.type === "cargo" ? formatARS(m.amount) : ""}
@@ -94,6 +104,7 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
                   {m.description}
                   <EvolutionTag movement={m} />
                 </p>
+                <MovementNotes movement={m} />
               </div>
               <div className="text-right whitespace-nowrap">
                 <p
