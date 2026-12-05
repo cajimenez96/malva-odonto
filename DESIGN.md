@@ -25,7 +25,7 @@ Malva is a vibrant design system for community health platforms and telehealth a
 
 - **Gold** was sampled from `src/assets/logotipo.png` and `src/assets/isotipo.png` (dominant gold pixels ≈ #DEB25E / #DAAE5A; averaged to #DAAE5A). It is a brand accent and is **never** used to convey status, success or error.
 - **Orange (#FB923C) is removed from semantic use.** It was used for "Atendido", for "Cambios sin guardar" and for the secondary button/badge variant, without meaning error or success. Next to amber "Ausente" (#D97706) it was easily confused, so the roles were split: "Atendido" → slate, "Cambios sin guardar" → warning amber, secondary variants → gold.
-- Status mapping: Pendiente = info blue; Confirmado = success green; Atendido = slate (today it uses the `secondary` variant, i.e. orange, and must move to a neutral slate variant); Ausente = amber (warning); Cancelado = error red; unsaved changes = warning amber.
+- Status mapping: Pendiente = info blue; Confirmado = success green; Atendido = slate (`neutral` badge variant); Ausente = amber (warning); Cancelado = error red; unsaved changes = warning amber.
 
 ## Brand (Marca)
 

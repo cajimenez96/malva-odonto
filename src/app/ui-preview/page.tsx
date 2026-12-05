@@ -187,6 +187,7 @@ export default function UiPreviewPage() {
           <Badge variant="secondary">secondary</Badge>
           <Badge variant="outline">outline</Badge>
           <Badge variant="success">Al día</Badge>
+          <Badge variant="neutral">Atendido</Badge>
           <Badge variant="warning">Diabetes</Badge>
           <Badge variant="info">Info</Badge>
           <Badge variant="error">Alergia severa</Badge>

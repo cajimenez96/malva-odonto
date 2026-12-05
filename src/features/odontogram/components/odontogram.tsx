@@ -181,10 +181,7 @@ export function Odontogram({ patientId }: { patientId: string }) {
         </Button>
         <div className="flex-1" />
         {dirty && (
-          <span
-            className="text-sm font-medium text-secondary-accent"
-            role="status"
-          >
+          <span className="text-sm font-medium text-warning" role="status">
             Cambios sin guardar
           </span>
         )}

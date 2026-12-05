@@ -9,7 +9,7 @@ const STATUS_CHIP: Record<
 > = {
   pendiente: { label: "Pendiente", variant: "info" },
   confirmado: { label: "Confirmado", variant: "success" },
-  atendido: { label: "Atendido", variant: "secondary" },
+  atendido: { label: "Atendido", variant: "neutral" },
   ausente: { label: "Ausente", variant: "warning" },
   cancelado: { label: "Cancelado", variant: "error" },
 };
@@ -17,7 +17,7 @@ const STATUS_CHIP: Record<
 const STATUS_DOT: Record<AppointmentStatus, string> = {
   pendiente: "bg-info",
   confirmado: "bg-success",
-  atendido: "bg-secondary-foreground",
+  atendido: "bg-neutral",
   ausente: "bg-warning",
   cancelado: "bg-error",
 };

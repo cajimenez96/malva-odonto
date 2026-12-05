@@ -10,7 +10,7 @@ const badgeVariants = cva(
       variant: {
         default: "bg-primary text-primary-foreground",
         secondary:
-          "bg-secondary text-secondary-accent border-secondary-accent/40",
+          "bg-secondary text-secondary-foreground border-brand-gold/60",
         destructive: "bg-destructive text-white",
         outline: "border-border text-foreground [a]:hover:bg-muted",
         ghost: "hover:bg-muted hover:text-muted-foreground",
@@ -18,6 +18,7 @@ const badgeVariants = cva(
         // Status chips (DESIGN.md "Status Chip")
         success: "bg-success-soft text-success",
         warning: "bg-warning-soft text-warning",
+        neutral: "bg-neutral-soft text-neutral",
         info: "bg-info-soft text-info",
         error: "bg-error-soft text-error",
         // Category pill: purple is for categories/accents only, never status

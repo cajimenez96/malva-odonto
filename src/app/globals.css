@@ -22,7 +22,11 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-hover: var(--secondary-hover);
-  --color-secondary-accent: var(--secondary-accent);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-gold-hover: var(--brand-gold-hover);
+  --color-brand-gold-soft: var(--brand-gold-soft);
+  --color-brand-gold-soft-hover: var(--brand-gold-soft-hover);
+  --color-brand-gold-text: var(--brand-gold-text);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
@@ -42,6 +46,8 @@
   --color-info-soft: var(--info-soft);
   --color-error: var(--error);
   --color-error-soft: var(--error-soft);
+  --color-neutral: var(--neutral);
+  --color-neutral-soft: var(--neutral-soft);
   --color-tertiary: var(--tertiary);
   --color-tertiary-soft: var(--tertiary-soft);
   --color-chart-1: var(--chart-1);
@@ -101,10 +107,16 @@
   --primary-soft: #f0fdfa;
   --primary-foreground: #ffffff;
 
-  --secondary: #fff7ed;
-  --secondary-hover: #ffedd5;
-  --secondary-accent: #fb923c;
-  --secondary-foreground: #fb923c;
+  --secondary: #fbf3e1;
+  --secondary-hover: #f5e6c2;
+  --secondary-foreground: #8a6420;
+
+  /* Brand gold (from the logo): accent only, never a status */
+  --brand-gold: #daae5a;
+  --brand-gold-hover: #c79a45;
+  --brand-gold-soft: #fbf3e1;
+  --brand-gold-soft-hover: #f5e6c2;
+  --brand-gold-text: #8a6420;
 
   --muted: #f9fafb;
   --muted-foreground: #6b7280;
@@ -127,11 +139,13 @@
   --info-soft: #eff6ff;
   --error: #dc2626;
   --error-soft: #fef2f2;
+  --neutral: #64748b;
+  --neutral-soft: #f1f5f9;
   --tertiary: #a855f7;
   --tertiary-soft: #f3e8ff;
 
   --chart-1: #0d9488;
-  --chart-2: #fb923c;
+  --chart-2: #daae5a;
   --chart-3: #a855f7;
   --chart-4: #2563eb;
   --chart-5: #6b7280;

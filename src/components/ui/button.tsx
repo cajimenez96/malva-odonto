@@ -11,7 +11,7 @@ const buttonVariants = cva(
         default:
           "bg-primary text-primary-foreground shadow-colored hover:bg-primary-hover",
         secondary:
-          "border-secondary-accent bg-secondary text-secondary-accent hover:bg-secondary-hover hover:text-[#EA8030]",
+          "border-brand-gold bg-secondary text-secondary-foreground hover:bg-secondary-hover",
         ghost:
           "bg-transparent text-primary hover:bg-primary-soft hover:text-primary-hover aria-expanded:bg-primary-soft",
         destructive:

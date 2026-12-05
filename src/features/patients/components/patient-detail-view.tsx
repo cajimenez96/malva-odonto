@@ -51,7 +51,7 @@ export function PatientDetailView({ initial }: { initial: PatientDetail }) {
               {t.label}
               {t.value === "odontograma" && odontogramUnsaved && (
                 <span
-                  className="ml-1.5 size-2 rounded-full bg-secondary-accent"
+                  className="ml-1.5 size-2 rounded-full bg-warning"
                   role="img"
                   aria-label="Cambios sin guardar"
                 />
