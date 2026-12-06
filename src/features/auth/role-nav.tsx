@@ -10,7 +10,7 @@ export async function RoleNavLinks() {
   return (
     <NavLinks
       isAdmin={profile?.role === "administrador"}
-      showHome={profile?.role === "odontologa"}
+      showHome={profile?.role !== "administrador"}
     />
   );
 }
@@ -21,7 +21,7 @@ export async function RoleMobileNav({ children }: { children: ReactNode }) {
   return (
     <MobileNav
       isAdmin={profile?.role === "administrador"}
-      showHome={profile?.role === "odontologa"}
+      showHome={profile?.role !== "administrador"}
     >
       {children}
     </MobileNav>

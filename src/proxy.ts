@@ -27,13 +27,8 @@ function isUsersArea(pathname: string) {
 export async function proxy(request: NextRequest) {
   const { response, user, role } = await updateSession(request);
   const { pathname } = request.nextUrl;
-  // The administrador only manages users (/usuarios); the odontologa lands on her panel.
-  const home =
-    role === "administrador"
-      ? "/usuarios"
-      : role === "odontologa"
-        ? "/inicio"
-        : "/agenda";
+  // The administrador only manages users (/usuarios); odontologa and secretaria land on their panel.
+  const home = role === "administrador" ? "/usuarios" : "/inicio";
 
   if (pathname === "/") {
     const target = new URL(user ? home : "/login", request.url);

@@ -10,11 +10,12 @@ Branch: feat/dashboard (from main 7439fbe) · Delivery: ask-on-risk · Checks: t
 ## Tasks
 - [x] T0 · S1–S4 · inline · docs: Product Módulo 7 RF-28..31, Planning Épica 7 MAL-22..24
 - [x] T1 · S1, S2 · delegated (user-mandated Sonnet writer + Haiku test) · done: /inicio doctor panel (Mi día, Turnos sin cerrar reusing updateAppointment + AttendedDialog), odontologa landing, Inicio nav; Haiku 9/9 PASS · Risk: item 3 (post-login landing)
-- [ ] T2 · S3 · delegated (parallel unit, disjoint: src/features/dashboard/** excl. secretary/) · in progress
-- [ ] T3 · S4 · delegated (parallel unit, disjoint: src/features/dashboard/secretary/**, inicio page, landing/nav) · in progress
+- [x] T2 · S3 · delegated (parallel unit) · done: Mi caja (payments by movement_date, efectivo/transferencia, debt + top 5) and Mi mes (attended, absence %, new patients, occupancy); Haiku PASS
+- [x] T3 · S4 · delegated (parallel unit) · done: secretaria /inicio landing, today by doctor, tomorrow pendiente + confirm, payments she registered today, debtors; Haiku 11/11 PASS; parent stripped spaces from tel: links · Risk: item 3 (landing)
 
 ## Log
 - L1 (2026-12-06, user): "Me gustaria ahora que trabajemos en una mejora, especificamente un dashboard o panel para odontologa, admin y secretaria. Me gustaria definir que es lo que podriamos mostrar, que deberiamos renderizar, informacion de utilidad, principalmente como odontologa"
 - L2 (2026-12-06, user): "Teniendo en cuenta lo que me dices, no haria un dashboard para administrador ya que solo puede crear usuarios."
 - L3 (2026-12-06, user): "Si, podemos avanzar" — accepts the sequenced proposal.
 - L4: Data available without schema changes: appointments (status pendiente/confirmado/atendido/ausente/cancelado), patients (birth_date, created_at, phone), account_movements (cargo/pago, method efectivo/transferencia, doctor_id, registered_by), patient_balances view per (patient, doctor), working_hours.
+- L5: Seam check after parallel T2/T3: typecheck, lint, format, build pass. Haiku 11/11 PASS (occupancy shown as rounded integer %).

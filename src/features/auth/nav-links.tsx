@@ -22,7 +22,7 @@ export function NavLinks({
   onNavigate,
 }: {
   isAdmin?: boolean;
-  /** "Inicio" panel link: odontologa only for now. */
+  /** "Inicio" panel link: odontologa and secretaria. */
   showHome?: boolean;
   onNavigate?: () => void;
 }) {

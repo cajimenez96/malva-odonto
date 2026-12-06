@@ -39,11 +39,5 @@ export async function signIn(input: LoginInput): Promise<LoginResult> {
     return { error: DEACTIVATED_MESSAGE };
   }
 
-  redirect(
-    profile.role === "administrador"
-      ? "/usuarios"
-      : profile.role === "odontologa"
-        ? "/inicio"
-        : "/agenda",
-  );
+  redirect(profile.role === "administrador" ? "/usuarios" : "/inicio");
 }
