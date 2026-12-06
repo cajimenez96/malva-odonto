@@ -63,7 +63,7 @@ export function PatientList({ search }: { search: string }) {
               <TableHead>Paciente</TableHead>
               <TableHead>Teléfono</TableHead>
               <TableHead>Obra social</TableHead>
-              <TableHead className="text-right">Saldo</TableHead>
+              <TableHead className="text-left">Saldo</TableHead>
               <TableHead className="w-10">
                 <span className="sr-only">Abrir ficha</span>
               </TableHead>
