@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 // Next 16 renamed the `middleware` file convention to `proxy`.
-const PUBLIC_PATHS = ["/login", "/ui-preview", "/api/health"];
+const PUBLIC_PATHS = ["/login", "/auth/signout", "/ui-preview", "/api/health"];
 
 function isPublic(pathname: string) {
   return PUBLIC_PATHS.some(

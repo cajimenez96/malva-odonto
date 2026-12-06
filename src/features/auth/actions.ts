@@ -41,9 +41,3 @@ export async function signIn(input: LoginInput): Promise<LoginResult> {
 
   redirect(profile.role === "administrador" ? "/usuarios" : "/agenda");
 }
-
-export async function signOut() {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/login");
-}

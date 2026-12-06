@@ -4,7 +4,6 @@ import { LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "@/components/user-avatar";
 
-import { signOut } from "./actions";
 import { getCurrentProfile } from "./queries";
 
 /** Doctor indicator (name + calendar color) and sign-out button. Reads cookies: render inside <Suspense>. */
@@ -30,7 +29,9 @@ export async function UserMenu() {
           />
         </Link>
       )}
-      <form action={signOut}>
+      {/* Native POST (not a server action): a full-page navigation avoids
+          the router re-prefetching protected links after sign-out. */}
+      <form action="/auth/signout" method="post">
         <Button type="submit" variant="outline" size="sm" className="w-full">
           <LogOut />
           Cerrar sesión
