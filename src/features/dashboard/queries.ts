@@ -2,8 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 
-import { listMyDay, listUnclosedAppointments } from "./actions";
-import type { DayRange, UnclosedInput } from "./schemas";
+import {
+  getMyCash,
+  getMyMonth,
+  listMyDay,
+  listUnclosedAppointments,
+} from "./actions";
+import type { CashInput, DayRange, MonthInput, UnclosedInput } from "./schemas";
 
 export const dashboardKeys = {
   all: ["dashboard"] as const,
@@ -11,6 +16,10 @@ export const dashboardKeys = {
     [...dashboardKeys.all, "my-day", range.from, range.to] as const,
   unclosed: (input: UnclosedInput) =>
     [...dashboardKeys.all, "unclosed", input.before] as const,
+  myCash: (input: CashInput) =>
+    [...dashboardKeys.all, "my-cash", input.today, input.monthStart] as const,
+  myMonth: (input: MonthInput) =>
+    [...dashboardKeys.all, "my-month", input.from, input.to] as const,
 };
 
 export function useMyDay(range: DayRange | null) {
@@ -31,6 +40,30 @@ export function useUnclosedAppointments(input: UnclosedInput | null) {
     enabled: input !== null,
     queryFn: async () => {
       const result = await listUnclosedAppointments(input);
+      if (!result.ok) throw new Error(result.error);
+      return result.data;
+    },
+  });
+}
+
+export function useMyCash(input: CashInput | null) {
+  return useQuery({
+    queryKey: input ? dashboardKeys.myCash(input) : [...dashboardKeys.all],
+    enabled: input !== null,
+    queryFn: async () => {
+      const result = await getMyCash(input);
+      if (!result.ok) throw new Error(result.error);
+      return result.data;
+    },
+  });
+}
+
+export function useMyMonth(input: MonthInput | null) {
+  return useQuery({
+    queryKey: input ? dashboardKeys.myMonth(input) : [...dashboardKeys.all],
+    enabled: input !== null,
+    queryFn: async () => {
+      const result = await getMyMonth(input);
       if (!result.ok) throw new Error(result.error);
       return result.data;
     },

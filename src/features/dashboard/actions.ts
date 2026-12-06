@@ -4,16 +4,27 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
 import { getCurrentProfile } from "../auth/queries";
+import { workingMinutesForMonth } from "./components/doctor-stats/calc";
 import {
+  cashInputSchema,
   dayRangeSchema,
+  monthInputSchema,
   unclosedInputSchema,
   type DashboardAppointment,
+  type MyCash,
+  type MyMonth,
+  type PaymentTotals,
 } from "./schemas";
 
 const SELECT = `id, patient_id, start_time, duration_minutes, status, notes,
   patient:patients!patient_id(id, first_name, last_name, phone, dni)`;
 
 const MAX_UNCLOSED = 100;
+const MAX_PAYMENTS = 5000;
+const MAX_MONTH_APPOINTMENTS = 2000;
+const MAX_DEBTORS = 2000;
+const TOP_DEBTORS = 5;
+const ID_CHUNK = 100;
 
 /** Resolves the odontologa from the session; the doctor id is never taken from the client. */
 async function requireDoctor() {
@@ -74,4 +85,172 @@ export async function listUnclosedAppointments(
   if (error) return failure("No se pudieron cargar los turnos sin cerrar");
 
   return success((data ?? []) as unknown as DashboardAppointment[]);
+}
+
+const emptyTotals = (): PaymentTotals => ({
+  efectivo: 0,
+  transferencia: 0,
+  total: 0,
+});
+
+/** "Mi caja": own-account payments by period/method, plus total debt and top debtors. */
+export async function getMyCash(input: unknown): Promise<ActionResult<MyCash>> {
+  const parsed = cashInputSchema.safeParse(input);
+  if (!parsed.success) return failure("Fechas inválidas");
+
+  const auth = await requireDoctor();
+  if (!auth.ok) return failure(auth.error);
+  const doctorId = auth.profile.id;
+  const { today, weekStart, weekEnd, monthStart, monthEnd } = parsed.data;
+  const from = weekStart < monthStart ? weekStart : monthStart;
+  const to = weekEnd > monthEnd ? weekEnd : monthEnd;
+
+  const supabase = await createClient();
+  const [payments, balances] = await Promise.all([
+    supabase
+      .from("account_movements")
+      .select("movement_date, amount, payment_method")
+      .eq("doctor_id", doctorId)
+      .eq("type", "pago")
+      .gte("movement_date", from)
+      .lte("movement_date", to)
+      .limit(MAX_PAYMENTS),
+    supabase
+      .from("patient_balances")
+      .select("patient_id, balance")
+      .eq("doctor_id", doctorId)
+      .gt("balance", 0)
+      .order("balance", { ascending: false })
+      .limit(MAX_DEBTORS),
+  ]);
+  if (payments.error || balances.error) {
+    return failure("No se pudo cargar Mi caja");
+  }
+
+  const totals = {
+    today: emptyTotals(),
+    week: emptyTotals(),
+    month: emptyTotals(),
+  };
+  for (const p of payments.data ?? []) {
+    const method =
+      p.payment_method === "transferencia" ? "transferencia" : "efectivo";
+    const amount = Number(p.amount);
+    const d = p.movement_date;
+    const buckets: PaymentTotals[] = [];
+    if (d === today) buckets.push(totals.today);
+    if (d >= weekStart && d <= weekEnd) buckets.push(totals.week);
+    if (d >= monthStart && d <= monthEnd) buckets.push(totals.month);
+    for (const b of buckets) {
+      b[method] += amount;
+      b.total += amount;
+    }
+  }
+
+  const debtors = (balances.data ?? []).filter(
+    (b): b is { patient_id: string; balance: number } =>
+      b.patient_id !== null && b.balance !== null,
+  );
+  const totalDebt = debtors.reduce((sum, b) => sum + Number(b.balance), 0);
+  const top = debtors.slice(0, TOP_DEBTORS);
+
+  let topDebtors: MyCash["topDebtors"] = [];
+  if (top.length > 0) {
+    const { data: patients, error } = await supabase
+      .from("patients")
+      .select("id, first_name, last_name")
+      .in(
+        "id",
+        top.map((b) => b.patient_id),
+      );
+    if (error) return failure("No se pudo cargar Mi caja");
+    const byId = new Map((patients ?? []).map((p) => [p.id, p]));
+    topDebtors = top.flatMap((b) => {
+      const p = byId.get(b.patient_id);
+      return p
+        ? [
+            {
+              patient_id: b.patient_id,
+              first_name: p.first_name,
+              last_name: p.last_name,
+              balance: Number(b.balance),
+            },
+          ]
+        : [];
+    });
+  }
+
+  return success({
+    ...totals,
+    totalDebt,
+    debtorCount: debtors.length,
+    topDebtors,
+  });
+}
+
+/** "Mi mes": attended/absent counts, new patients and booked vs working minutes. */
+export async function getMyMonth(
+  input: unknown,
+): Promise<ActionResult<MyMonth>> {
+  const parsed = monthInputSchema.safeParse(input);
+  if (!parsed.success) return failure("Rango de fechas inválido");
+
+  const auth = await requireDoctor();
+  if (!auth.ok) return failure(auth.error);
+  const doctorId = auth.profile.id;
+  const { from, to, weekdayCounts } = parsed.data;
+
+  const supabase = await createClient();
+  const [appointments, hours] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select("patient_id, status, duration_minutes")
+      .eq("doctor_id", doctorId)
+      .neq("status", "cancelado")
+      .gte("start_time", from)
+      .lt("start_time", to)
+      .limit(MAX_MONTH_APPOINTMENTS),
+    supabase
+      .from("working_hours")
+      .select("weekday, start_time, end_time")
+      .eq("profile_id", doctorId),
+  ]);
+  if (appointments.error || hours.error) {
+    return failure("No se pudo cargar Mi mes");
+  }
+
+  const rows = appointments.data ?? [];
+  const attended = rows.filter((a) => a.status === "atendido").length;
+  const absent = rows.filter((a) => a.status === "ausente").length;
+  const bookedMinutes = rows.reduce((sum, a) => sum + a.duration_minutes, 0);
+
+  // New = no non-cancelled appointment with her before this month.
+  const patientIds = [...new Set(rows.map((a) => a.patient_id))];
+  const returning = new Set<string>();
+  for (let i = 0; i < patientIds.length; i += ID_CHUNK) {
+    const { data, error } = await supabase
+      .from("appointments")
+      .select("patient_id")
+      .eq("doctor_id", doctorId)
+      .neq("status", "cancelado")
+      .lt("start_time", from)
+      .in("patient_id", patientIds.slice(i, i + ID_CHUNK));
+    if (error) return failure("No se pudo cargar Mi mes");
+    for (const r of data ?? []) returning.add(r.patient_id);
+  }
+  const newPatients = patientIds.filter((id) => !returning.has(id)).length;
+
+  const workingHours = hours.data ?? [];
+  const workingMinutes =
+    workingHours.length === 0
+      ? null
+      : workingMinutesForMonth(workingHours, weekdayCounts);
+
+  return success({
+    attended,
+    absent,
+    newPatients,
+    bookedMinutes,
+    workingMinutes,
+  });
 }

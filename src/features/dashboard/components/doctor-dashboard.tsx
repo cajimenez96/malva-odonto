@@ -29,6 +29,8 @@ import type { AppointmentStatus } from "@/features/agenda/schemas";
 
 import { dashboardKeys, useMyDay, useUnclosedAppointments } from "../queries";
 import type { DashboardAppointment } from "../schemas";
+import { MyCashCard } from "./doctor-stats/my-cash-card";
+import { MyMonthCard } from "./doctor-stats/my-month-card";
 
 type CloseStatus = Extract<
   AppointmentStatus,
@@ -304,7 +306,7 @@ function UnclosedCard({
   );
 }
 
-/** Odontologa home panel: "Mi día" and "Turnos sin cerrar". */
+/** Odontologa home panel: "Mi día", "Turnos sin cerrar", "Mi caja" and "Mi mes". */
 export function DoctorDashboard({ firstName }: { firstName: string }) {
   const now = useNow();
   const [attended, setAttended] = useState<AttendedTarget | null>(null);
@@ -320,6 +322,8 @@ export function DoctorDashboard({ firstName }: { firstName: string }) {
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <MyDayCard now={now} onClose={close} pendingId={pendingId} />
         <UnclosedCard now={now} onClose={close} pendingId={pendingId} />
+        <MyCashCard now={now} />
+        <MyMonthCard now={now} />
       </div>
       <AttendedDialog
         target={attended}

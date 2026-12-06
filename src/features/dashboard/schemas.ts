@@ -24,3 +24,57 @@ export type DashboardAppointment = {
   notes: string | null;
   patient: PickedPatient;
 };
+
+const isoDate = z.iso.date();
+
+/** Local calendar days (yyyy-MM-dd) computed by the browser; `movement_date` is a plain date. */
+export const cashInputSchema = z.strictObject({
+  today: isoDate,
+  weekStart: isoDate,
+  weekEnd: isoDate,
+  monthStart: isoDate,
+  monthEnd: isoDate,
+});
+export type CashInput = z.infer<typeof cashInputSchema>;
+
+export type PaymentTotals = {
+  efectivo: number;
+  transferencia: number;
+  total: number;
+};
+
+export type TopDebtor = {
+  patient_id: string;
+  first_name: string;
+  last_name: string;
+  balance: number;
+};
+
+export type MyCash = {
+  today: PaymentTotals;
+  week: PaymentTotals;
+  month: PaymentTotals;
+  totalDebt: number;
+  debtorCount: number;
+  topDebtors: TopDebtor[];
+};
+
+/**
+ * The browser's local month: [from, to) instants plus how many times each weekday
+ * (0 = Sunday) occurs in it, so the server never computes days in UTC.
+ */
+export const monthInputSchema = z.strictObject({
+  from: z.iso.datetime({ offset: true }),
+  to: z.iso.datetime({ offset: true }),
+  weekdayCounts: z.array(z.number().int().min(0).max(6)).length(7),
+});
+export type MonthInput = z.infer<typeof monthInputSchema>;
+
+export type MyMonth = {
+  attended: number;
+  absent: number;
+  newPatients: number;
+  bookedMinutes: number;
+  /** null when the odontologa has no working hours loaded. */
+  workingMinutes: number | null;
+};
