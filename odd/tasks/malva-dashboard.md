@@ -1,0 +1,20 @@
+Objective: role-based home panel at /inicio for odontóloga and secretaria (no panel for administrador).
+Branch: feat/dashboard (from main 7439fbe) · Delivery: ask-on-risk · Checks: typecheck, lint, format:check, build + Haiku Playwright/psql tests (no unit test runner).
+
+## Specs
+- S1 (scope): User: "Me gustaria ahora que trabajemos en una mejora, especificamente un dashboard o panel para odontologa, admin y secretaria. Me gustaria definir que es lo que podriamos mostrar, que deberiamos renderizar, informacion de utilidad, principalmente como odontologa". After the proposal, user: "Teniendo en cuenta lo que me dices, no haria un dashboard para administrador ya que solo puede crear usuarios." → administrador keeps landing on /usuarios, no panel. Proposal accepted ("Si, podemos avanzar") in this order: doctor "Mi día" + "Turnos sin cerrar" first with /inicio as landing; then "Mi caja" + "Mi mes"; then secretaria panel.
+- S2 (MAL-22, RF-28/29): see Planning.md `MAL-22`. /inicio, first nav item "Inicio", landing for odontologa (login and /). Mi día: next appointment highlighted + today's own appointments (time, patient, status), cancelled excluded; marking Atendido opens "Registrar atención" (MAL-21 flow). Turnos sin cerrar: own appointments from previous days still Pendiente/Confirmado, oldest first, with close actions (Atendido, Ausente, Cancelado). Clear empty states.
+- S3 (MAL-23, RF-30): see Planning.md `MAL-23`. Mi caja (own-account payments today/week/month by method; total debt of her patients; top 5 debtors linked). Mi mes (attended count, absence % = ausente/(atendido+ausente), new patients = first appointment with her this month, occupancy = booked non-cancelled minutes / working-hours minutes this month; "Sin horario cargado" when no hours).
+- S4 (MAL-24, RF-31): see Planning.md `MAL-24`. /inicio landing for secretaria too: today's appointments of all doctors grouped by doctor; tomorrow's Pendiente with patient phone; payments she registered today (total + detail); patients with debt (balance per doctor).
+
+## Tasks
+- [x] T0 · S1–S4 · inline · docs: Product Módulo 7 RF-28..31, Planning Épica 7 MAL-22..24
+- [ ] T1 · S1, S2 · delegated (user-mandated Sonnet writer + Haiku test) · Risk: item 3 (changes post-login landing used by proxy/signIn)
+- [ ] T2 · S3 · pending
+- [ ] T3 · S4 · pending
+
+## Log
+- L1 (2026-12-06, user): "Me gustaria ahora que trabajemos en una mejora, especificamente un dashboard o panel para odontologa, admin y secretaria. Me gustaria definir que es lo que podriamos mostrar, que deberiamos renderizar, informacion de utilidad, principalmente como odontologa"
+- L2 (2026-12-06, user): "Teniendo en cuenta lo que me dices, no haria un dashboard para administrador ya que solo puede crear usuarios."
+- L3 (2026-12-06, user): "Si, podemos avanzar" — accepts the sequenced proposal.
+- L4: Data available without schema changes: appointments (status pendiente/confirmado/atendido/ausente/cancelado), patients (birth_date, created_at, phone), account_movements (cargo/pago, method efectivo/transferencia, doctor_id, registered_by), patient_balances view per (patient, doctor), working_hours.

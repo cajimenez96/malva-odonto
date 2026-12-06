@@ -101,6 +101,13 @@ El sistema contempla tres roles: **Odontóloga**, **Secretaria** y **Administrad
 * **RF-22 — Gestión de usuarios por el Administrador:** Solo el Administrador puede crear cuentas de odontóloga y secretaria (correo, contraseña inicial, nombre, apellido y rol), editar sus datos y rol, y activarlas o desactivarlas. Ni las doctoras ni las secretarias pueden crear usuarios.
 * **RF-23 — Perfil propio:** Cada usuario puede editar su nombre, apellido, teléfono/contacto, foto de perfil y **horario de trabajo semanal**. El **correo electrónico no es editable**, porque es el usuario de acceso.
 
+### Módulo 7: Panel de inicio
+Pantalla de entrada (`/inicio`) después de iniciar sesión, con contenido según el rol. El **Administrador no tiene panel**: solo gestiona usuarios y sigue entrando a `/usuarios`.
+* **RF-28 — Mi día (odontóloga):** Próximo turno destacado y lista de los turnos de hoy de la doctora (hora, paciente, estado), con acceso rápido a marcar `Atendido` y abrir "Registrar atención".
+* **RF-29 — Turnos sin cerrar (odontóloga):** Turnos propios de días anteriores que siguen en `Pendiente` o `Confirmado`, para cerrarlos (`Atendido`, `Ausente` o `Cancelado`) y no dejar evoluciones ni cargos sin registrar.
+* **RF-30 — Mi caja y Mi mes (odontóloga):** Cobrado en su cuenta hoy, en la semana y en el mes (separado en efectivo y transferencia), deuda total de sus pacientes y los 5 que más deben; y del mes: turnos atendidos, porcentaje de ausencias, pacientes nuevos y ocupación (horas con turno sobre horas de atención).
+* **RF-31 — Panel de la secretaria:** Turnos de hoy de todas las doctoras, turnos de mañana sin confirmar con el teléfono del paciente, pagos que registró hoy y pacientes con deuda.
+
 ---
 
 ## 5. Flujos de Actividad (Casos de Uso Principales)

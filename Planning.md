@@ -275,3 +275,40 @@ Mejoras posteriores al MVP: marca, rol Administrador, perfil propio, horario de 
     * Confirmar "Registrar atención" sin concepto → Zod bloquea el envío.
     * Omitir el diálogo → el turno queda `Atendido` sin evolución ni cargo.
     * Forzar un monto `0` o negativo → la transacción se revierte y no queda evolución huérfana.
+
+---
+
+## Épica 7: Panel de inicio
+
+Pantalla de entrada `/inicio` según el rol (RF-28 a RF-31). Sin tablas nuevas: todo se calcula desde turnos, cuentas y horarios, bajo las mismas políticas RLS. El Administrador no tiene panel.
+
+### `MAL-22` — Panel de la odontóloga: Mi día y Turnos sin cerrar
+* **HU:** Como **odontóloga**, quiero **ver al entrar mis turnos de hoy y los turnos viejos sin cerrar**, para **atender el día sin buscar en la agenda y no dejar cargos sin registrar**.
+* **Criterios de aceptación:**
+  * Ruta `/inicio`, primera opción del menú ("Inicio") y pantalla de entrada de la odontóloga después del login y desde `/`.
+  * Mi día: próximo turno destacado y lista de los turnos propios de hoy (hora, paciente, estado), excluyendo cancelados; marcar `Atendido` abre "Registrar atención" (flujo de MAL-21).
+  * Turnos sin cerrar: turnos propios de días anteriores en `Pendiente` o `Confirmado`, del más viejo al más nuevo, con acciones para cerrarlos (`Atendido`, `Ausente`, `Cancelado`).
+  * Estados vacíos claros ("No tenés turnos hoy", "No hay turnos sin cerrar").
+* **Pruebas manuales:**
+  * **Happy Path:** Con 2 turnos hoy y 1 turno de ayer `Confirmado` → Mi día muestra los 2 y el próximo destacado; el de ayer aparece en Turnos sin cerrar; marcarlo `Atendido` y registrar la atención lo quita de la lista.
+  * **Wrong Path:**
+    * Turnos de la otra doctora → no aparecen en el panel.
+    * Turno de hoy cancelado → no aparece en Mi día.
+
+### `MAL-23` — Panel de la odontóloga: Mi caja y Mi mes
+* **HU:** Como **odontóloga**, quiero **ver lo cobrado, lo adeudado y la evolución del mes**, para **conocer el estado de mi consultorio sin revisar paciente por paciente**.
+* **Criterios de aceptación:**
+  * Mi caja: pagos de su cuenta de hoy, semana y mes, separados en efectivo y transferencia; deuda total de sus pacientes y los 5 que más deben (con link al paciente).
+  * Mi mes: turnos atendidos, porcentaje de ausencias (`Ausente` / (`Atendido` + `Ausente`)), pacientes nuevos (primer turno con ella en el mes) y ocupación (minutos con turno no cancelado sobre minutos de su horario de atención en el mes; sin horario cargado se muestra "Sin horario cargado").
+* **Pruebas manuales:**
+  * **Happy Path:** Registrar un pago en efectivo de $10.000 hoy → Mi caja suma $10.000 en hoy, semana y mes, en efectivo.
+  * **Wrong Path:** Un pago en la cuenta de la otra doctora → no suma en Mi caja.
+
+### `MAL-24` — Panel de la secretaria
+* **HU:** Como **secretaria**, quiero **ver la operación del día de todas las doctoras**, para **coordinar turnos, confirmaciones y cobros**.
+* **Criterios de aceptación:**
+  * `/inicio` es también la pantalla de entrada de la secretaria.
+  * Turnos de hoy de todas las doctoras, agrupados por doctora; turnos de mañana en `Pendiente` con el teléfono del paciente; pagos que ella registró hoy (total y detalle); pacientes con deuda (saldo por doctora).
+* **Pruebas manuales:**
+  * **Happy Path:** Un turno de mañana `Pendiente` → aparece con el teléfono; al confirmarlo desaparece de la lista.
+  * **Wrong Path:** Un pago registrado por una doctora → no aparece en "Pagos que registré hoy".
