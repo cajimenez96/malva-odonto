@@ -9,9 +9,9 @@ Branch: feat/dashboard (from main 7439fbe) · Delivery: ask-on-risk · Checks: t
 
 ## Tasks
 - [x] T0 · S1–S4 · inline · docs: Product Módulo 7 RF-28..31, Planning Épica 7 MAL-22..24
-- [ ] T1 · S1, S2 · delegated (user-mandated Sonnet writer + Haiku test) · Risk: item 3 (changes post-login landing used by proxy/signIn)
-- [ ] T2 · S3 · pending
-- [ ] T3 · S4 · pending
+- [x] T1 · S1, S2 · delegated (user-mandated Sonnet writer + Haiku test) · done: /inicio doctor panel (Mi día, Turnos sin cerrar reusing updateAppointment + AttendedDialog), odontologa landing, Inicio nav; Haiku 9/9 PASS · Risk: item 3 (post-login landing)
+- [ ] T2 · S3 · delegated (parallel unit, disjoint: src/features/dashboard/** excl. secretary/) · in progress
+- [ ] T3 · S4 · delegated (parallel unit, disjoint: src/features/dashboard/secretary/**, inicio page, landing/nav) · in progress
 
 ## Log
 - L1 (2026-12-06, user): "Me gustaria ahora que trabajemos en una mejora, especificamente un dashboard o panel para odontologa, admin y secretaria. Me gustaria definir que es lo que podriamos mostrar, que deberiamos renderizar, informacion de utilidad, principalmente como odontologa"

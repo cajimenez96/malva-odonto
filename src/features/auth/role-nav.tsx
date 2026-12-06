@@ -7,14 +7,22 @@ import { getCurrentProfile } from "./queries";
 /** Sidebar links for the current role. Reads cookies: render inside <Suspense>. */
 export async function RoleNavLinks() {
   const profile = await getCurrentProfile();
-  return <NavLinks isAdmin={profile?.role === "administrador"} />;
+  return (
+    <NavLinks
+      isAdmin={profile?.role === "administrador"}
+      showHome={profile?.role === "odontologa"}
+    />
+  );
 }
 
 /** Mobile menu for the current role. Reads cookies: render inside <Suspense>. */
 export async function RoleMobileNav({ children }: { children: ReactNode }) {
   const profile = await getCurrentProfile();
   return (
-    <MobileNav isAdmin={profile?.role === "administrador"}>
+    <MobileNav
+      isAdmin={profile?.role === "administrador"}
+      showHome={profile?.role === "odontologa"}
+    >
       {children}
     </MobileNav>
   );

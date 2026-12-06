@@ -18,9 +18,11 @@ import { NavLinks } from "./nav-links";
 export function MobileNav({
   children,
   isAdmin = false,
+  showHome = false,
 }: {
   children: ReactNode;
   isAdmin?: boolean;
+  showHome?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -38,7 +40,11 @@ export function MobileNav({
             Menú de navegación
           </SheetDescription>
         </SheetHeader>
-        <NavLinks isAdmin={isAdmin} onNavigate={() => setOpen(false)} />
+        <NavLinks
+          isAdmin={isAdmin}
+          showHome={showHome}
+          onNavigate={() => setOpen(false)}
+        />
         {/* Close the sheet when a link inside the user menu (e.g. Mi perfil) is followed. */}
         <div
           className="mt-auto"

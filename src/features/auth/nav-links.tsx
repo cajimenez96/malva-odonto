@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, UserCog, Users } from "lucide-react";
+import { CalendarDays, House, UserCog, Users } from "lucide-react";
 
 import { cn } from "@/lib/utils";
+
+const HOME_LINK = { href: "/inicio", label: "Inicio", icon: House };
 
 const CLINICAL_LINKS = [
   { href: "/agenda", label: "Agenda", icon: CalendarDays },
@@ -16,13 +18,20 @@ const ADMIN_LINKS = [{ href: "/usuarios", label: "Usuarios", icon: UserCog }];
 
 export function NavLinks({
   isAdmin = false,
+  showHome = false,
   onNavigate,
 }: {
   isAdmin?: boolean;
+  /** "Inicio" panel link: odontologa only for now. */
+  showHome?: boolean;
   onNavigate?: () => void;
 }) {
   const pathname = usePathname();
-  const links = isAdmin ? ADMIN_LINKS : CLINICAL_LINKS;
+  const links = isAdmin
+    ? ADMIN_LINKS
+    : showHome
+      ? [HOME_LINK, ...CLINICAL_LINKS]
+      : CLINICAL_LINKS;
 
   return (
     <nav className="flex flex-col gap-1">
