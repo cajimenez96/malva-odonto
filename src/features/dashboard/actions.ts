@@ -19,12 +19,30 @@ import {
 const SELECT = `id, patient_id, start_time, duration_minutes, status, notes,
   patient:patients!patient_id(id, first_name, last_name, phone, dni)`;
 
+/** "Turnos sin cerrar" is a to-do list: show the oldest 100; closing them reveals the rest. */
 const MAX_UNCLOSED = 100;
-const MAX_PAYMENTS = 5000;
-const MAX_MONTH_APPOINTMENTS = 2000;
-const MAX_DEBTORS = 2000;
 const TOP_DEBTORS = 5;
 const ID_CHUNK = 100;
+/** Page size for aggregates: totals are summed over every row, never over a capped sample. */
+const PAGE_SIZE = 1000;
+
+type Page<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
+
+/**
+ * Reads every row of a query page by page, so sums and counts are exact no
+ * matter how many rows match. `page(from, to)` must apply a stable order.
+ */
+async function fetchAll<T>(
+  page: (from: number, to: number) => Page<T>,
+): Promise<{ data: T[]; error: boolean }> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) return { data: rows, error: true };
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE_SIZE) return { data: rows, error: false };
+  }
+}
 
 /** Resolves the odontologa from the session; the doctor id is never taken from the client. */
 async function requireDoctor() {
@@ -107,21 +125,27 @@ export async function getMyCash(input: unknown): Promise<ActionResult<MyCash>> {
 
   const supabase = await createClient();
   const [payments, balances] = await Promise.all([
-    supabase
-      .from("account_movements")
-      .select("movement_date, amount, payment_method")
-      .eq("doctor_id", doctorId)
-      .eq("type", "pago")
-      .gte("movement_date", from)
-      .lte("movement_date", to)
-      .limit(MAX_PAYMENTS),
-    supabase
-      .from("patient_balances")
-      .select("patient_id, balance")
-      .eq("doctor_id", doctorId)
-      .gt("balance", 0)
-      .order("balance", { ascending: false })
-      .limit(MAX_DEBTORS),
+    fetchAll((start, end) =>
+      supabase
+        .from("account_movements")
+        .select("movement_date, amount, payment_method")
+        .eq("doctor_id", doctorId)
+        .eq("type", "pago")
+        .gte("movement_date", from)
+        .lte("movement_date", to)
+        .order("id")
+        .range(start, end),
+    ),
+    fetchAll((start, end) =>
+      supabase
+        .from("patient_balances")
+        .select("patient_id, balance")
+        .eq("doctor_id", doctorId)
+        .gt("balance", 0)
+        .order("balance", { ascending: false })
+        .order("patient_id")
+        .range(start, end),
+    ),
   ]);
   if (payments.error || balances.error) {
     return failure("No se pudo cargar Mi caja");
@@ -202,14 +226,17 @@ export async function getMyMonth(
 
   const supabase = await createClient();
   const [appointments, hours] = await Promise.all([
-    supabase
-      .from("appointments")
-      .select("patient_id, status, duration_minutes")
-      .eq("doctor_id", doctorId)
-      .neq("status", "cancelado")
-      .gte("start_time", from)
-      .lt("start_time", to)
-      .limit(MAX_MONTH_APPOINTMENTS),
+    fetchAll((start, end) =>
+      supabase
+        .from("appointments")
+        .select("patient_id, status, duration_minutes")
+        .eq("doctor_id", doctorId)
+        .neq("status", "cancelado")
+        .gte("start_time", from)
+        .lt("start_time", to)
+        .order("id")
+        .range(start, end),
+    ),
     supabase
       .from("working_hours")
       .select("weekday, start_time, end_time")
@@ -228,15 +255,20 @@ export async function getMyMonth(
   const patientIds = [...new Set(rows.map((a) => a.patient_id))];
   const returning = new Set<string>();
   for (let i = 0; i < patientIds.length; i += ID_CHUNK) {
-    const { data, error } = await supabase
-      .from("appointments")
-      .select("patient_id")
-      .eq("doctor_id", doctorId)
-      .neq("status", "cancelado")
-      .lt("start_time", from)
-      .in("patient_id", patientIds.slice(i, i + ID_CHUNK));
-    if (error) return failure("No se pudo cargar Mi mes");
-    for (const r of data ?? []) returning.add(r.patient_id);
+    const chunk = patientIds.slice(i, i + ID_CHUNK);
+    const prior = await fetchAll((start, end) =>
+      supabase
+        .from("appointments")
+        .select("patient_id")
+        .eq("doctor_id", doctorId)
+        .neq("status", "cancelado")
+        .lt("start_time", from)
+        .in("patient_id", chunk)
+        .order("id")
+        .range(start, end),
+    );
+    if (prior.error) return failure("No se pudo cargar Mi mes");
+    for (const r of prior.data) returning.add(r.patient_id);
   }
   const newPatients = patientIds.filter((id) => !returning.has(id)).length;
 

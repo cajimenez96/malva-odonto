@@ -7,6 +7,8 @@ import { addDays, format, startOfDay } from "date-fns";
 import { es } from "date-fns/locale";
 import { toast } from "sonner";
 
+import { NETWORK_ERROR } from "@/lib/action-result";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -105,6 +107,9 @@ function useCloseAppointment(onAttended: (target: AttendedTarget) => void) {
           });
         }
       }
+    } catch {
+      // A rejected mutation (e.g. lost connection) must not fail silently.
+      toast.error(NETWORK_ERROR);
     } finally {
       setPendingId(null);
     }
