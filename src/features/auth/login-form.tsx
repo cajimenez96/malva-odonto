@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 
 import { signIn } from "./actions";
@@ -55,10 +56,9 @@ export function LoginForm() {
         <Label htmlFor="password" className="text-primary-foreground">
           Contraseña
         </Label>
-        <Input
+        <PasswordInput
           id="password"
           className="border-transparent bg-white text-foreground focus-visible:ring-white/70"
-          type="password"
           autoComplete="current-password"
           aria-invalid={!!errors.password}
           {...register("password")}
@@ -80,7 +80,8 @@ export function LoginForm() {
       <Button
         type="submit"
         disabled={isPending}
-        className="bg-white text-primary hover:bg-white/90"
+        variant="outline"
+        className="bg-primary text-primary-foreground hover:text-primary hover:bg-white/90"
       >
         {isPending ? "Ingresando..." : "Ingresar"}
       </Button>
