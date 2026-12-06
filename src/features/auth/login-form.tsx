@@ -34,37 +34,54 @@ export function LoginForm() {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="email">Email</Label>
+        <Label htmlFor="email" className="text-primary-foreground">
+          Email
+        </Label>
         <Input
           id="email"
+          className="border-transparent bg-white text-foreground focus-visible:ring-white/70"
           type="email"
           autoComplete="email"
           aria-invalid={!!errors.email}
           {...register("email")}
         />
         {errors.email && (
-          <p className="text-sm text-destructive">{errors.email.message}</p>
+          <p className="rounded-md bg-white px-2 py-1 text-sm text-destructive">
+            {errors.email.message}
+          </p>
         )}
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor="password">Contraseña</Label>
+        <Label htmlFor="password" className="text-primary-foreground">
+          Contraseña
+        </Label>
         <Input
           id="password"
+          className="border-transparent bg-white text-foreground focus-visible:ring-white/70"
           type="password"
           autoComplete="current-password"
           aria-invalid={!!errors.password}
           {...register("password")}
         />
         {errors.password && (
-          <p className="text-sm text-destructive">{errors.password.message}</p>
+          <p className="rounded-md bg-white px-2 py-1 text-sm text-destructive">
+            {errors.password.message}
+          </p>
         )}
       </div>
       {serverError && (
-        <p role="alert" className="text-sm text-destructive">
+        <p
+          role="alert"
+          className="rounded-md bg-white px-2 py-1 text-sm text-destructive"
+        >
           {serverError}
         </p>
       )}
-      <Button type="submit" disabled={isPending}>
+      <Button
+        type="submit"
+        disabled={isPending}
+        className="bg-white text-primary hover:bg-white/90"
+      >
         {isPending ? "Ingresando..." : "Ingresar"}
       </Button>
     </form>
