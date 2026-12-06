@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import { connection } from "next/server";
 
 import type { Database } from "@/types/database.types";
+import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 // Plain anon client: the health check must not depend on a user session or
 // cookies. RLS may return zero rows to anon; a successful response (no error)
@@ -12,8 +13,8 @@ export async function GET() {
 
   try {
     const supabase = createClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+      SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY,
       { auth: { persistSession: false, autoRefreshToken: false } },
     );
     const { error } = await supabase
