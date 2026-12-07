@@ -283,7 +283,31 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "create_evolution_with_charge":
+            "correct_account_movement":
+{ Args: { "p_amount": number,"p_description": string,"p_movement_date": string,"p_movement_id": string,"p_notes": string,"p_payment_method": Database["public"]['Enums']["payment_method"] }; Returns: {
+              "amount": number,
+"created_at": string,
+"description": string,
+"doctor_id": string,
+"evolution_id": string | null,
+"id": string,
+"movement_date": string,
+"notes": string | null,
+"patient_id": string,
+"payment_method": Database["public"]['Enums']["payment_method"] | null,
+"registered_by": string,
+"type": Database["public"]['Enums']["movement_type"],
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "account_movements"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_evolution_with_charge":
 { Args: { "p_appointment_id"?: string,"p_evolution_date": string,"p_fee": number,"p_lesion_location": string,"p_observations": string,"p_patient_id": string,"p_rx_notes": string,"p_tooth_number": string,"p_treatment": string }; Returns: {
               "appointment_id": string | null,
 "created_at": string,

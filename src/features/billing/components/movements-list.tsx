@@ -1,7 +1,7 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
-import { Ban } from "lucide-react";
+import { Ban, Pencil } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -80,6 +80,27 @@ function VoidButton({
   );
 }
 
+function CorrectButton({
+  movement,
+  onCorrect,
+}: {
+  movement: MovementItem;
+  onCorrect?: (movement: MovementItem) => void;
+}) {
+  if (!onCorrect || movement.voided_at) return null;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      data-testid="correct-movement"
+      onClick={() => onCorrect(movement)}
+    >
+      <Pencil aria-hidden /> Corregir
+    </Button>
+  );
+}
+
 function MovementNotes({ movement }: { movement: MovementItem }) {
   if (!movement.notes) return null;
   return (
@@ -93,10 +114,13 @@ function MovementNotes({ movement }: { movement: MovementItem }) {
 export function MovementsList({
   movements,
   onVoid,
+  onCorrect,
 }: {
   movements: MovementItem[];
   /** Present only when the viewer may void (an odontologa on her own account). */
   onVoid?: (movement: MovementItem) => void;
+  /** Present under the same condition as `onVoid`. */
+  onCorrect?: (movement: MovementItem) => void;
 }) {
   return (
     <>
@@ -109,7 +133,7 @@ export function MovementsList({
               <TableHead className="text-right">Debe (cargo)</TableHead>
               <TableHead className="text-right">Haber (pago)</TableHead>
               <TableHead>Registrado por</TableHead>
-              {onVoid && <TableHead className="w-px" />}
+              {(onVoid || onCorrect) && <TableHead className="w-px" />}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -147,8 +171,9 @@ export function MovementsList({
                   {m.type === "pago" ? formatARS(m.amount) : ""}
                 </TableCell>
                 <TableCell>{m.registered_by?.full_name ?? "—"}</TableCell>
-                {onVoid && (
-                  <TableCell>
+                {(onVoid || onCorrect) && (
+                  <TableCell className="whitespace-nowrap">
+                    <CorrectButton movement={m} onCorrect={onCorrect} />
                     <VoidButton movement={m} onVoid={onVoid} />
                   </TableCell>
                 )}
@@ -216,6 +241,7 @@ export function MovementsList({
               {m.registered_by?.full_name ?? "—"}
               <MethodBadge movement={m} />
             </p>
+            <CorrectButton movement={m} onCorrect={onCorrect} />
             <VoidButton movement={m} onVoid={onVoid} />
           </li>
         ))}

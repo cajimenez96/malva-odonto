@@ -137,6 +137,16 @@ export const voidFormSchema = z.object({
 });
 export type VoidFormValues = z.input<typeof voidFormSchema>;
 
+export const correctMovementSchema = z.strictObject({
+  movementId: z.uuid("Movimiento inválido"),
+  movement_date: dateSchema,
+  amount: amountNumber,
+  payment_method: paymentMethodSchema.optional(),
+  description: z.string().trim().max(500, "Máximo 500 caracteres"),
+  notes: z.string().trim().max(1000, "Máximo 1000 caracteres").optional(),
+});
+export type CorrectMovementPayload = z.input<typeof correctMovementSchema>;
+
 export const patientIdSchema = z.uuid("Paciente inválido");
 
 export type MovementItem = {

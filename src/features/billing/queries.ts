@@ -7,12 +7,14 @@ import { patientKeys } from "@/features/patients/queries";
 
 import {
   addManualCharge,
+  correctMovement,
   getAccount,
   registerPayment,
   voidMovement,
 } from "./actions";
 import type {
   AddChargePayload,
+  CorrectMovementPayload,
   RegisterPaymentPayload,
   VoidMovementPayload,
 } from "./schemas";
@@ -74,6 +76,17 @@ export function useVoidMovement(patientId: string) {
   return useMutation({
     mutationFn: (payload: VoidMovementPayload) =>
       callAction(() => voidMovement(payload)),
+    onSuccess: (result) => {
+      if (result.ok) return invalidateBillingData(queryClient, patientId);
+    },
+  });
+}
+
+export function useCorrectMovement(patientId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: CorrectMovementPayload) =>
+      callAction(() => correctMovement(payload)),
     onSuccess: (result) => {
       if (result.ok) return invalidateBillingData(queryClient, patientId);
     },

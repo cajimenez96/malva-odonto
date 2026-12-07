@@ -28,6 +28,7 @@ import { formatARS } from "@/features/patients/format";
 
 import {
   useAddManualCharge,
+  useCorrectMovement,
   useRegisterPayment,
   useVoidMovement,
 } from "../queries";
@@ -104,15 +105,20 @@ function PaymentForm({
   doctorId,
   doctorName,
   registeredByName,
+  correcting,
   onDone,
 }: {
   patientId: string;
   doctorId: string;
   doctorName: string;
   registeredByName: string | null;
+  /** When set, the form corrects this movement instead of registering a new one. */
+  correcting?: MovementItem;
   onDone: () => void;
 }) {
-  const mutation = useRegisterPayment(patientId);
+  const registerMutation = useRegisterPayment(patientId);
+  const correctMutation = useCorrectMovement(patientId);
+  const mutation = correcting ? correctMutation : registerMutation;
   const {
     register,
     control,
@@ -121,12 +127,19 @@ function PaymentForm({
     formState: { errors },
   } = useForm<PaymentFormValues>({
     resolver: zodResolver(paymentFormSchema),
-    defaultValues: {
-      movement_date: today(),
-      amount: "",
-      payment_method: "",
-      description: "",
-    },
+    defaultValues: correcting
+      ? {
+          movement_date: correcting.movement_date,
+          amount: String(correcting.amount),
+          payment_method: correcting.payment_method ?? "",
+          description: correcting.description,
+        }
+      : {
+          movement_date: today(),
+          amount: "",
+          payment_method: "",
+          description: "",
+        },
   });
 
   const mapServerErrors = (result: ServerResult) => {
@@ -147,7 +160,23 @@ function PaymentForm({
   };
 
   const onSubmit = handleSubmit(async (values) => {
-    const result = await mutation.mutateAsync({
+    if (correcting) {
+      const result = await correctMutation.mutateAsync({
+        movementId: correcting.id,
+        movement_date: values.movement_date,
+        amount: parseAmount(values.amount) as number,
+        payment_method: values.payment_method as PaymentMethod,
+        description: values.description,
+      });
+      if (result.ok) {
+        toast.success("Movimiento corregido");
+        onDone();
+        return;
+      }
+      mapServerErrors(result);
+      return;
+    }
+    const result = await registerMutation.mutateAsync({
       patient_id: patientId,
       // Only a secretaria's payload needs it; the server ignores it for odontólogas.
       ...(registeredByName ? { doctor_id: doctorId } : {}),
@@ -229,7 +258,7 @@ function PaymentForm({
         {fieldError(errors.description?.message)}
       </div>
 
-      {registeredByName ? (
+      {registeredByName && !correcting ? (
         <div className="flex flex-col gap-1 text-sm text-muted-foreground">
           <p>
             Cobra en nombre de:{" "}
@@ -270,7 +299,11 @@ function PaymentForm({
           Cancelar
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Guardando..." : "Registrar pago"}
+          {mutation.isPending
+            ? "Guardando..."
+            : correcting
+              ? "Guardar corrección"
+              : "Registrar pago"}
         </Button>
       </DialogFooter>
     </form>
@@ -300,12 +333,17 @@ export function ChargeDialog({ patientId, open, onOpenChange }: DialogProps) {
 
 function ChargeForm({
   patientId,
+  correcting,
   onDone,
 }: {
   patientId: string;
+  /** When set, the form corrects this movement instead of adding a new one. */
+  correcting?: MovementItem;
   onDone: () => void;
 }) {
-  const mutation = useAddManualCharge(patientId);
+  const addMutation = useAddManualCharge(patientId);
+  const correctMutation = useCorrectMovement(patientId);
+  const mutation = correcting ? correctMutation : addMutation;
   const {
     register,
     handleSubmit,
@@ -313,24 +351,36 @@ function ChargeForm({
     formState: { errors },
   } = useForm<ChargeFormValues>({
     resolver: zodResolver(chargeFormSchema),
-    defaultValues: {
-      movement_date: today(),
-      amount: "",
-      description: "",
-      notes: "",
-    },
+    defaultValues: correcting
+      ? {
+          movement_date: correcting.movement_date,
+          amount: String(correcting.amount),
+          description: correcting.description,
+          notes: correcting.notes ?? "",
+        }
+      : {
+          movement_date: today(),
+          amount: "",
+          description: "",
+          notes: "",
+        },
   });
 
   const onSubmit = handleSubmit(async (values) => {
-    const result = await mutation.mutateAsync({
-      patient_id: patientId,
+    const payload = {
       movement_date: values.movement_date,
       amount: parseAmount(values.amount) as number,
       description: values.description,
       notes: values.notes,
-    });
+    };
+    const result = correcting
+      ? await correctMutation.mutateAsync({
+          movementId: correcting.id,
+          ...payload,
+        })
+      : await addMutation.mutateAsync({ patient_id: patientId, ...payload });
     if (result.ok) {
-      toast.success("Cargo agregado");
+      toast.success(correcting ? "Movimiento corregido" : "Cargo agregado");
       onDone();
       return;
     }
@@ -408,7 +458,11 @@ function ChargeForm({
           Cancelar
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
-          {mutation.isPending ? "Guardando..." : "Agregar cargo"}
+          {mutation.isPending
+            ? "Guardando..."
+            : correcting
+              ? "Guardar corrección"
+              : "Agregar cargo"}
         </Button>
       </DialogFooter>
     </form>
@@ -517,5 +571,53 @@ function VoidForm({
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+export function CorrectDialog({
+  patientId,
+  movement,
+  doctorName,
+  onOpenChange,
+}: {
+  patientId: string;
+  /** The movement being corrected; the dialog is open while it is set. */
+  movement: MovementItem | null;
+  doctorName: string;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={!!movement} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>
+            {movement?.type === "pago" ? "Corregir pago" : "Corregir cargo"}
+          </DialogTitle>
+          <DialogDescription>
+            El original queda anulado con motivo &quot;Corregido&quot; y se
+            registra este en su lugar.
+          </DialogDescription>
+        </DialogHeader>
+        {movement &&
+          (movement.type === "pago" ? (
+            <PaymentForm
+              key={movement.id}
+              patientId={patientId}
+              doctorId={movement.registered_by?.id ?? ""}
+              doctorName={doctorName}
+              registeredByName={null}
+              correcting={movement}
+              onDone={() => onOpenChange(false)}
+            />
+          ) : (
+            <ChargeForm
+              key={movement.id}
+              patientId={patientId}
+              correcting={movement}
+              onDone={() => onOpenChange(false)}
+            />
+          ))}
+      </DialogContent>
+    </Dialog>
   );
 }

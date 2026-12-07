@@ -317,7 +317,7 @@ Pantalla de entrada `/inicio` según el rol (RF-28 a RF-31). Sin tablas nuevas: 
 
 ## Épica 8: Mejoras v3
 
-Restablecimiento de acceso por el Administrador, corrección de errores en la cuenta corriente, endurecimiento de producción y seguimiento de pacientes (RF-32 a RF-36, RG-07 y RG-08).
+Restablecimiento de acceso por el Administrador, corrección de errores en la cuenta corriente, endurecimiento de producción y seguimiento de pacientes (RF-32 a RF-37, RG-07 y RG-08).
 
 ### `MAL-25` — Restablecer contraseña por el Administrador y cambio obligatorio
 * **HU:** Como **Administrador**, quiero **restablecer la contraseña de una odontóloga o secretaria**, y como **usuario**, quiero **elegir mi propia contraseña al entrar con una temporal**, para **que nadie quede sin acceso y solo el usuario conozca su contraseña final**.
@@ -380,4 +380,15 @@ Restablecimiento de acceso por el Administrador, corrección de errores en la cu
 * **Pruebas manuales:**
   * **Happy Path:** Paciente atendido hace 7 meses sin turno futuro → aparece; al darle un turno futuro → desaparece.
   * **Wrong Path:** Paciente atendido hace 3 meses → no aparece.
+
+### `MAL-30` — Corregir un movimiento de la cuenta corriente
+* **HU:** Como **odontóloga**, quiero **corregir un cargo o pago cargado con un error**, para **que el saldo quede bien sin perder el registro de lo que se cargó antes**.
+* **Criterios de aceptación:**
+  * Botón "Corregir" junto a "Anular", solo para la odontóloga en movimientos no anulados de su propia cuenta.
+  * Abre el formulario del mismo tipo (cargo o pago) precargado con los datos del movimiento.
+  * Al guardar, en una sola operación: el original queda anulado con motivo "Corregido" y se crea el movimiento corregido (mismo paciente, cuenta, tipo y evolución asociada; registrado por quien corrige).
+  * Si algo falla, no se anula ni se crea nada.
+* **Pruebas manuales:**
+  * **Happy Path:** Cargo de $10.000 corregido a $12.000 → el original aparece "Anulado · Motivo: Corregido", el nuevo de $12.000 vigente y el saldo sube $2.000.
+  * **Wrong Path:** La secretaria u otra odontóloga no ven "Corregir"; un movimiento ya anulado no se puede corregir.
 

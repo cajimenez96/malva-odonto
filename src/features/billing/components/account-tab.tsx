@@ -11,7 +11,12 @@ import { cn } from "@/lib/utils";
 
 import { useAccount } from "../queries";
 import type { AccountSummary, DoctorAccount, MovementItem } from "../schemas";
-import { ChargeDialog, PaymentDialog, VoidDialog } from "./movement-dialogs";
+import {
+  ChargeDialog,
+  CorrectDialog,
+  PaymentDialog,
+  VoidDialog,
+} from "./movement-dialogs";
 import { MovementsList } from "./movements-list";
 
 function SummaryCard({
@@ -126,6 +131,7 @@ export function AccountTab({ patientId }: { patientId: string }) {
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
   const [voidTarget, setVoidTarget] = useState<MovementItem | null>(null);
+  const [correctTarget, setCorrectTarget] = useState<MovementItem | null>(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
 
   // An odontologa defaults to her own account; a secretaria (no own account) to the first doctor.
@@ -202,6 +208,7 @@ export function AccountTab({ patientId }: { patientId: string }) {
             <MovementsList
               movements={account.movements}
               onVoid={canVoid ? setVoidTarget : undefined}
+              onCorrect={canVoid ? setCorrectTarget : undefined}
             />
           )}
           <PaymentDialog
@@ -219,6 +226,12 @@ export function AccountTab({ patientId }: { patientId: string }) {
         patientId={patientId}
         movement={canVoid ? voidTarget : null}
         onOpenChange={(open) => !open && setVoidTarget(null)}
+      />
+      <CorrectDialog
+        patientId={patientId}
+        movement={canVoid ? correctTarget : null}
+        doctorName={account?.doctor.full_name ?? ""}
+        onOpenChange={(open) => !open && setCorrectTarget(null)}
       />
       <ChargeDialog
         patientId={patientId}

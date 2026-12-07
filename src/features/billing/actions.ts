@@ -9,12 +9,14 @@ import { getCurrentProfile } from "../auth/queries";
 import { listAccountDoctors } from "./doctors";
 import {
   addChargeSchema,
+  correctMovementSchema,
   patientIdSchema,
   registerPaymentSchema,
   voidMovementSchema,
   type AccountPayload,
   type AccountSummary,
   type MovementItem,
+  type PaymentMethod,
 } from "./schemas";
 
 /** Maps a Postgres error to a friendly Spanish message (never the raw DB error). */
@@ -245,5 +247,69 @@ export async function voidMovement(
   });
 
   if (error) return voidFailure(error);
+  return success({ id: data.id });
+}
+
+/** Maps a `correct_account_movement` RPC error to a friendly Spanish message. */
+function correctFailure(error: { code?: string; message?: string }) {
+  if (error.code === "42501") {
+    return failure("No podés corregir este movimiento");
+  }
+  if (error.message?.includes("already_voided")) {
+    return failure("El movimiento ya está anulado");
+  }
+  if (error.message?.includes("invalid_payment_method")) {
+    return failure("Elegí un medio de pago", {
+      payment_method: ["Elegí un medio de pago"],
+    });
+  }
+  if (error.message?.includes("invalid_description")) {
+    return failure("Ingresá el concepto", {
+      description: ["Ingresá el concepto"],
+    });
+  }
+  if (error.code === "23514") {
+    return failure("El monto debe ser mayor a 0", {
+      amount: ["El monto debe ser mayor a 0"],
+    });
+  }
+  return failure("No se pudo corregir el movimiento. Intentá de nuevo");
+}
+
+/**
+ * Corrects a movement of the session doctor's own account (RF-37): voids the original
+ * ("Corregido") and inserts the replacement atomically inside the RPC, which is the
+ * real guard (role + ownership).
+ */
+export async function correctMovement(
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = correctMovementSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(
+      "Revisá los datos del movimiento",
+      z.flattenError(parsed.error).fieldErrors,
+    );
+  }
+
+  const profile = await getCurrentProfile();
+  if (!profile) return failure("Sesión no válida");
+  if (profile.role !== "odontologa") {
+    return failure("No podés corregir este movimiento");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("correct_account_movement", {
+    p_movement_id: parsed.data.movementId,
+    p_movement_date: parsed.data.movement_date,
+    p_amount: parsed.data.amount,
+    // The function forces NULL for a cargo and requires it for a pago.
+    // Explicit null for a cargo: an omitted key makes PostgREST miss the function.
+    p_payment_method: (parsed.data.payment_method ?? null) as PaymentMethod,
+    p_description: parsed.data.description,
+    p_notes: parsed.data.notes ?? "",
+  });
+
+  if (error) return correctFailure(error);
   return success({ id: data.id });
 }
