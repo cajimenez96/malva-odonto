@@ -2,13 +2,20 @@
 
 import { useQuery } from "@tanstack/react-query";
 
+import { listCheckupsDue } from "./checkups";
 import {
   getMyCash,
   getMyMonth,
   listMyDay,
   listUnclosedAppointments,
 } from "./actions";
-import type { CashInput, DayRange, MonthInput, UnclosedInput } from "./schemas";
+import type {
+  CashInput,
+  CheckupsInput,
+  DayRange,
+  MonthInput,
+  UnclosedInput,
+} from "./schemas";
 
 export const dashboardKeys = {
   all: ["dashboard"] as const,
@@ -18,6 +25,8 @@ export const dashboardKeys = {
     [...dashboardKeys.all, "unclosed", input.before] as const,
   myCash: (input: CashInput) =>
     [...dashboardKeys.all, "my-cash", input.today, input.monthStart] as const,
+  checkups: (input: CheckupsInput) =>
+    [...dashboardKeys.all, "checkups", input.cutoff] as const,
   myMonth: (input: MonthInput) =>
     [...dashboardKeys.all, "my-month", input.from, input.to] as const,
 };
@@ -64,6 +73,18 @@ export function useMyMonth(input: MonthInput | null) {
     enabled: input !== null,
     queryFn: async () => {
       const result = await getMyMonth(input);
+      if (!result.ok) throw new Error(result.error);
+      return result.data;
+    },
+  });
+}
+
+export function useCheckupsDue(input: CheckupsInput | null) {
+  return useQuery({
+    queryKey: input ? dashboardKeys.checkups(input) : [...dashboardKeys.all],
+    enabled: input !== null,
+    queryFn: async () => {
+      const result = await listCheckupsDue(input);
       if (!result.ok) throw new Error(result.error);
       return result.data;
     },

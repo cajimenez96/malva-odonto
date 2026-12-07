@@ -78,3 +78,21 @@ export type MyMonth = {
   /** null when the odontologa has no working hours loaded. */
   workingMinutes: number | null;
 };
+
+/** Last attended visit at or before this instant (browser-local now minus 6 months). */
+export const checkupsInputSchema = z.strictObject({
+  cutoff: z.iso.datetime({ offset: true }),
+});
+export type CheckupsInput = z.infer<typeof checkupsInputSchema>;
+
+export type CheckupDue = {
+  patient_id: string;
+  first_name: string;
+  last_name: string;
+  phone: string;
+  last_visit_at: string;
+  doctor_name: string;
+};
+
+/** `rows` is capped for display; `total` counts every patient due. */
+export type CheckupsDue = { rows: CheckupDue[]; total: number };

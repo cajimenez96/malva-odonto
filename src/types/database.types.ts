@@ -260,6 +260,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"patient_last_visits": {
+                  Row: {
+                    "has_future_appointment": boolean | null,"last_doctor_id": string,"last_visit_at": string,"patient_id": string
+                  }
+                  ComputedFields: never
+                  Relationships: [
+                    {
+      foreignKeyName: "appointments_doctor_id_fkey"
+      columns: ["last_doctor_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appointments_patient_id_fkey"
+      columns: ["patient_id"]
+isOneToOne: false
+      referencedRelation: "patients"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Functions: {

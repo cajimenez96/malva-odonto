@@ -4,6 +4,7 @@ import { failure, success, type ActionResult } from "@/lib/action-result";
 import { createClient } from "@/lib/supabase/server";
 
 import { getCurrentProfile } from "../auth/queries";
+import { fetchAll } from "./fetch-all";
 import { workingMinutesForMonth } from "./components/doctor-stats/calc";
 import {
   cashInputSchema,
@@ -23,26 +24,6 @@ const SELECT = `id, patient_id, start_time, duration_minutes, status, notes,
 const MAX_UNCLOSED = 100;
 const TOP_DEBTORS = 5;
 const ID_CHUNK = 100;
-/** Page size for aggregates: totals are summed over every row, never over a capped sample. */
-const PAGE_SIZE = 1000;
-
-type Page<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
-
-/**
- * Reads every row of a query page by page, so sums and counts are exact no
- * matter how many rows match. `page(from, to)` must apply a stable order.
- */
-async function fetchAll<T>(
-  page: (from: number, to: number) => Page<T>,
-): Promise<{ data: T[]; error: boolean }> {
-  const rows: T[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1);
-    if (error) return { data: rows, error: true };
-    rows.push(...(data ?? []));
-    if (!data || data.length < PAGE_SIZE) return { data: rows, error: false };
-  }
-}
 
 /** Resolves the odontologa from the session; the doctor id is never taken from the client. */
 async function requireDoctor() {

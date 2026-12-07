@@ -373,7 +373,7 @@ Restablecimiento de acceso por el Administrador, corrección de errores en la cu
 ### `MAL-29` — Recordatorio de controles
 * **HU:** Como **secretaria u odontóloga**, quiero **ver los pacientes que hace 6 meses o más no vienen**, para **invitarlos a un control**.
 * **Criterios de aceptación:**
-  * Lista de pacientes con última atención (`Atendido`) hace 6 meses o más y sin turno futuro, ordenada del que hace más tiempo no viene.
+  * Tarjeta "Controles pendientes" en el panel de inicio (`/inicio`) de la odontóloga y de la secretaria: lista de pacientes con última atención (`Atendido`) hace 6 meses o más y sin turno futuro, ordenada del que hace más tiempo no viene.
   * Muestra paciente, teléfono, fecha de la última visita y doctora; botón "Recordar por WhatsApp" con mensaje de invitación a control (reutiliza MAL-28).
   * La odontóloga ve solo pacientes cuya última atención fue con ella; la secretaria ve todos.
   * Pacientes sin ninguna atención no aparecen.

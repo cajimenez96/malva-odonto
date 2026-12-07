@@ -26,6 +26,7 @@ import { useUpdateAppointment } from "@/features/agenda/queries";
 import { PAYMENT_METHOD_LABELS } from "@/features/billing/schemas";
 import { formatARS } from "@/features/patients/format";
 
+import { CheckupsCard } from "../../components/checkups-card";
 import {
   secretaryKeys,
   useDebtors,
@@ -377,6 +378,7 @@ export function SecretaryDashboard({ firstName }: { firstName: string }) {
         <TomorrowCard now={now} />
         <PaymentsCard now={now} />
         <DebtorsCard />
+        <CheckupsCard now={now} showDoctor />
       </div>
     </div>
   );

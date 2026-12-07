@@ -63,3 +63,14 @@ export function appointmentReminderMessage({
   const time = format(startsAt, "HH:mm");
   return `Hola ${patientFirstName}, te recordamos tu turno con ${doctorName} el ${day} a las ${time} en Malva Odontología. Por favor confirmanos tu asistencia. ¡Gracias!`;
 }
+
+/** Invitation to book a check-up for a patient who has not visited in 6+ months. */
+export function checkupReminderMessage({
+  patientFirstName,
+  doctorName,
+}: {
+  patientFirstName: string;
+  doctorName: string;
+}): string {
+  return `Hola ${patientFirstName}, ¡te extrañamos en Malva Odontología! Ya pasaron más de 6 meses desde tu última visita con ${doctorName}. ¿Querés que te reservemos un turno para un control? Respondé este mensaje y coordinamos.`;
+}
