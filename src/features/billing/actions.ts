@@ -11,6 +11,7 @@ import {
   addChargeSchema,
   patientIdSchema,
   registerPaymentSchema,
+  voidMovementSchema,
   type AccountPayload,
   type AccountSummary,
   type MovementItem,
@@ -61,8 +62,9 @@ export async function getAccount(
       .from("account_movements")
       .select(
         `id, doctor_id, movement_date, type, amount, payment_method, description,
-         notes, evolution_id, created_at,
-         registered_by:profiles!registered_by(id, full_name)`,
+         notes, evolution_id, created_at, voided_at, void_reason,
+         registered_by:profiles!registered_by(id, full_name),
+         voided_by:profiles!voided_by(id, full_name)`,
       )
       .eq("patient_id", parsedId.data)
       .order("movement_date", { ascending: false })
@@ -198,5 +200,50 @@ export async function addManualCharge(
     .single();
 
   if (error) return insertFailure(error);
+  return success({ id: data.id });
+}
+
+/** Maps a `void_account_movement` RPC error to a friendly Spanish message. */
+function voidFailure(error: { code?: string; message?: string }) {
+  if (error.code === "42501") return failure("No podés anular este movimiento");
+  if (error.message?.includes("already_voided")) {
+    return failure("El movimiento ya está anulado");
+  }
+  if (error.message?.includes("invalid_reason")) {
+    return failure("Indicá el motivo de la anulación", {
+      reason: ["Indicá el motivo de la anulación"],
+    });
+  }
+  return failure("No se pudo anular el movimiento. Intentá de nuevo");
+}
+
+/**
+ * Voids a movement of the session doctor's own account (RF-34). The RPC is the real
+ * guard (role + ownership); the role check here only avoids a pointless round trip.
+ */
+export async function voidMovement(
+  input: unknown,
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = voidMovementSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(
+      "Indicá el motivo de la anulación",
+      z.flattenError(parsed.error).fieldErrors,
+    );
+  }
+
+  const profile = await getCurrentProfile();
+  if (!profile) return failure("Sesión no válida");
+  if (profile.role !== "odontologa") {
+    return failure("No podés anular este movimiento");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("void_account_movement", {
+    p_movement_id: parsed.data.movementId,
+    p_reason: parsed.data.reason,
+  });
+
+  if (error) return voidFailure(error);
   return success({ id: data.id });
 }

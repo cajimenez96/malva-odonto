@@ -86,6 +86,7 @@ export async function listMyPaymentsToday(
        doctor:profiles!doctor_id(id, full_name)`,
     )
     .eq("type", "pago")
+    .is("voided_at", null)
     .eq("registered_by", auth.profile.id)
     .gte("created_at", parsed.data.from)
     .lt("created_at", parsed.data.to)

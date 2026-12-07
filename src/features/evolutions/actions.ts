@@ -35,7 +35,7 @@ export async function listEvolutions(
       `id, patient_id, doctor_id, evolution_date, tooth_number, lesion_location,
        treatment, rx_notes, observations, created_at,
        doctor:profiles!doctor_id(id, full_name, calendar_color),
-       movements:account_movements!evolution_id(amount, type)`,
+       movements:account_movements!evolution_id(amount, type, voided_at)`,
     )
     .eq("patient_id", parsedId.data)
     .order("evolution_date", { ascending: false })
@@ -45,7 +45,9 @@ export async function listEvolutions(
 
   const evolutions = (data ?? []).map((row) => {
     const { movements, ...rest } = row;
-    const charges = (movements ?? []).filter((m) => m.type === "cargo");
+    const charges = (movements ?? []).filter(
+      (m) => m.type === "cargo" && !m.voided_at,
+    );
     const fee = charges.length
       ? charges.reduce((sum, m) => sum + Number(m.amount), 0)
       : null;

@@ -131,6 +131,7 @@ export async function getMyCash(input: unknown): Promise<ActionResult<MyCash>> {
         .select("movement_date, amount, payment_method")
         .eq("doctor_id", doctorId)
         .eq("type", "pago")
+        .is("voided_at", null)
         .gte("movement_date", from)
         .lte("movement_date", to)
         .order("id")

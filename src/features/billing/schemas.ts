@@ -121,6 +121,22 @@ export const addChargeSchema = z.strictObject({
 });
 export type AddChargePayload = z.input<typeof addChargeSchema>;
 
+export const voidMovementSchema = z.strictObject({
+  movementId: z.uuid("Movimiento inválido"),
+  reason: z
+    .string()
+    .trim()
+    .min(1, "Indicá el motivo de la anulación")
+    .max(500, "Máximo 500 caracteres"),
+});
+export type VoidMovementPayload = z.input<typeof voidMovementSchema>;
+
+/** Browser-side form values for the void dialog. */
+export const voidFormSchema = z.object({
+  reason: voidMovementSchema.shape.reason,
+});
+export type VoidFormValues = z.input<typeof voidFormSchema>;
+
 export const patientIdSchema = z.uuid("Paciente inválido");
 
 export type MovementItem = {
@@ -135,6 +151,10 @@ export type MovementItem = {
   evolution_id: string | null;
   created_at: string;
   registered_by: { id: string; full_name: string } | null;
+  /** Set when the movement was voided; it then stays visible but no longer counts. */
+  voided_at: string | null;
+  void_reason: string | null;
+  voided_by: { id: string; full_name: string } | null;
 };
 
 export type AccountSummary = {

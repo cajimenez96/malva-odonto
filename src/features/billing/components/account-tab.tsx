@@ -10,8 +10,8 @@ import { formatARS } from "@/features/patients/format";
 import { cn } from "@/lib/utils";
 
 import { useAccount } from "../queries";
-import type { AccountSummary, DoctorAccount } from "../schemas";
-import { ChargeDialog, PaymentDialog } from "./movement-dialogs";
+import type { AccountSummary, DoctorAccount, MovementItem } from "../schemas";
+import { ChargeDialog, PaymentDialog, VoidDialog } from "./movement-dialogs";
 import { MovementsList } from "./movements-list";
 
 function SummaryCard({
@@ -125,6 +125,7 @@ export function AccountTab({ patientId }: { patientId: string }) {
   const { data, isPending, isError, refetch } = useAccount(patientId);
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [chargeOpen, setChargeOpen] = useState(false);
+  const [voidTarget, setVoidTarget] = useState<MovementItem | null>(null);
   const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
 
   // An odontologa defaults to her own account; a secretaria (no own account) to the first doctor.
@@ -137,6 +138,8 @@ export function AccountTab({ patientId }: { patientId: string }) {
   const isOwn = !!data && account?.doctor.id === data.currentUser.id;
   const canCollect = !!account && (isSecretaria || isOwn);
   const canCharge = isOwn && !isSecretaria;
+  // Only an odontologa voids, and only on her own account (the RPC enforces it too).
+  const canVoid = isOwn && data?.currentUser.role === "odontologa";
 
   return (
     <div className="flex flex-col gap-4 pt-2">
@@ -196,7 +199,10 @@ export function AccountTab({ patientId }: { patientId: string }) {
               {account.doctor.full_name}.
             </p>
           ) : (
-            <MovementsList movements={account.movements} />
+            <MovementsList
+              movements={account.movements}
+              onVoid={canVoid ? setVoidTarget : undefined}
+            />
           )}
           <PaymentDialog
             patientId={patientId}
@@ -209,6 +215,11 @@ export function AccountTab({ patientId }: { patientId: string }) {
         </>
       )}
 
+      <VoidDialog
+        patientId={patientId}
+        movement={canVoid ? voidTarget : null}
+        onOpenChange={(open) => !open && setVoidTarget(null)}
+      />
       <ChargeDialog
         patientId={patientId}
         open={chargeOpen && canCharge}

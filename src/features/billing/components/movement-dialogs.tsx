@@ -24,17 +24,25 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { formatARS } from "@/features/patients/format";
 
-import { useAddManualCharge, useRegisterPayment } from "../queries";
+import {
+  useAddManualCharge,
+  useRegisterPayment,
+  useVoidMovement,
+} from "../queries";
 import {
   chargeFormSchema,
   parseAmount,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
   paymentFormSchema,
+  voidFormSchema,
   type ChargeFormValues,
   type PaymentFormValues,
+  type MovementItem,
   type PaymentMethod,
+  type VoidFormValues,
 } from "../schemas";
 
 type ServerResult = {
@@ -401,6 +409,111 @@ function ChargeForm({
         </Button>
         <Button type="submit" disabled={mutation.isPending}>
           {mutation.isPending ? "Guardando..." : "Agregar cargo"}
+        </Button>
+      </DialogFooter>
+    </form>
+  );
+}
+
+export function VoidDialog({
+  patientId,
+  movement,
+  onOpenChange,
+}: {
+  patientId: string;
+  /** The movement being voided; the dialog is open while it is set. */
+  movement: MovementItem | null;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Dialog open={!!movement} onOpenChange={onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Anular movimiento</DialogTitle>
+          <DialogDescription>
+            {movement
+              ? `${movement.description} · ${formatARS(movement.amount)}. `
+              : ""}
+            Queda en el historial como anulado y deja de contar en el saldo.
+            Esta acción no se puede deshacer.
+          </DialogDescription>
+        </DialogHeader>
+        {movement && (
+          <VoidForm
+            patientId={patientId}
+            movementId={movement.id}
+            onDone={() => onOpenChange(false)}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function VoidForm({
+  patientId,
+  movementId,
+  onDone,
+}: {
+  patientId: string;
+  movementId: string;
+  onDone: () => void;
+}) {
+  const mutation = useVoidMovement(patientId);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors },
+  } = useForm<VoidFormValues>({
+    resolver: zodResolver(voidFormSchema),
+    defaultValues: { reason: "" },
+  });
+
+  const onSubmit = handleSubmit(async (values) => {
+    const result = await mutation.mutateAsync({
+      movementId,
+      reason: values.reason,
+    });
+    if (result.ok) {
+      toast.success("Movimiento anulado");
+      onDone();
+      return;
+    }
+    const message = result.fieldErrors?.reason?.[0];
+    setError(message ? "reason" : "root", { message: message ?? result.error });
+  });
+
+  return (
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <Label htmlFor="void-reason">Motivo *</Label>
+        <Textarea
+          id="void-reason"
+          rows={3}
+          placeholder="Ej: monto equivocado"
+          aria-invalid={!!errors.reason}
+          {...register("reason")}
+        />
+        {fieldError(errors.reason?.message)}
+      </div>
+
+      {errors.root && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.root.message}
+        </p>
+      )}
+
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onDone}>
+          Cancelar
+        </Button>
+        <Button
+          type="submit"
+          variant="destructive"
+          disabled={mutation.isPending}
+        >
+          {mutation.isPending ? "Anulando..." : "Anular movimiento"}
         </Button>
       </DialogFooter>
     </form>

@@ -1,8 +1,10 @@
 "use client";
 
 import { format, parseISO } from "date-fns";
+import { Ban } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -36,6 +38,48 @@ function MethodBadge({ movement }: { movement: MovementItem }) {
   );
 }
 
+function VoidedInfo({ movement }: { movement: MovementItem }) {
+  if (!movement.voided_at) return null;
+  const who = movement.voided_by?.full_name;
+  return (
+    <div
+      data-testid="void-info"
+      className="mt-1 text-xs break-words text-muted-foreground"
+    >
+      <Badge variant="outline" className="mr-2 align-middle">
+        Anulado
+      </Badge>
+      <span>Motivo: {movement.void_reason}</span>
+      <span>
+        {" "}
+        · {who ? `${who}, ` : ""}
+        {format(parseISO(movement.voided_at), "dd/MM/yyyy HH:mm")}
+      </span>
+    </div>
+  );
+}
+
+function VoidButton({
+  movement,
+  onVoid,
+}: {
+  movement: MovementItem;
+  onVoid?: (movement: MovementItem) => void;
+}) {
+  if (!onVoid || movement.voided_at) return null;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      data-testid="void-movement"
+      onClick={() => onVoid(movement)}
+    >
+      <Ban aria-hidden /> Anular
+    </Button>
+  );
+}
+
 function MovementNotes({ movement }: { movement: MovementItem }) {
   if (!movement.notes) return null;
   return (
@@ -46,7 +90,14 @@ function MovementNotes({ movement }: { movement: MovementItem }) {
 }
 
 /** Debe (cargos) and Haber (pagos) live in separate columns: never mixed (RF-17). */
-export function MovementsList({ movements }: { movements: MovementItem[] }) {
+export function MovementsList({
+  movements,
+  onVoid,
+}: {
+  movements: MovementItem[];
+  /** Present only when the viewer may void (an odontologa on her own account). */
+  onVoid?: (movement: MovementItem) => void;
+}) {
   return (
     <>
       <div className="hidden md:block">
@@ -58,11 +109,17 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
               <TableHead className="text-right">Debe (cargo)</TableHead>
               <TableHead className="text-right">Haber (pago)</TableHead>
               <TableHead>Registrado por</TableHead>
+              {onVoid && <TableHead className="w-px" />}
             </TableRow>
           </TableHeader>
           <TableBody>
             {movements.map((m) => (
-              <TableRow key={m.id} data-testid="movement-row">
+              <TableRow
+                key={m.id}
+                data-testid="movement-row"
+                data-voided={m.voided_at ? "true" : undefined}
+                className={cn(m.voided_at && "text-muted-foreground")}
+              >
                 <TableCell className="whitespace-nowrap">
                   {formatDate(m.movement_date)}
                 </TableCell>
@@ -71,14 +128,30 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
                   <EvolutionTag movement={m} />
                   <MethodBadge movement={m} />
                   <MovementNotes movement={m} />
+                  <VoidedInfo movement={m} />
                 </TableCell>
-                <TableCell className="text-right font-medium whitespace-nowrap text-error">
+                <TableCell
+                  className={cn(
+                    "text-right font-medium whitespace-nowrap text-error",
+                    m.voided_at && "text-muted-foreground line-through",
+                  )}
+                >
                   {m.type === "cargo" ? formatARS(m.amount) : ""}
                 </TableCell>
-                <TableCell className="text-right font-medium whitespace-nowrap text-success">
+                <TableCell
+                  className={cn(
+                    "text-right font-medium whitespace-nowrap text-success",
+                    m.voided_at && "text-muted-foreground line-through",
+                  )}
+                >
                   {m.type === "pago" ? formatARS(m.amount) : ""}
                 </TableCell>
                 <TableCell>{m.registered_by?.full_name ?? "—"}</TableCell>
+                {onVoid && (
+                  <TableCell>
+                    <VoidButton movement={m} onVoid={onVoid} />
+                  </TableCell>
+                )}
               </TableRow>
             ))}
           </TableBody>
@@ -90,9 +163,14 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
           <li
             key={m.id}
             data-testid="movement-card"
+            data-voided={m.voided_at ? "true" : undefined}
             className={cn(
               "rounded-lg border border-l-4 bg-card p-3",
-              m.type === "cargo" ? "border-l-error" : "border-l-success",
+              m.voided_at
+                ? "border-l-muted-foreground text-muted-foreground"
+                : m.type === "cargo"
+                  ? "border-l-error"
+                  : "border-l-success",
             )}
           >
             <div className="flex items-start justify-between gap-3">
@@ -105,12 +183,17 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
                   <EvolutionTag movement={m} />
                 </p>
                 <MovementNotes movement={m} />
+                <VoidedInfo movement={m} />
               </div>
               <div className="text-right whitespace-nowrap">
                 <p
                   className={cn(
                     "text-xs font-medium uppercase",
-                    m.type === "cargo" ? "text-error" : "text-success",
+                    m.voided_at
+                      ? "text-muted-foreground"
+                      : m.type === "cargo"
+                        ? "text-error"
+                        : "text-success",
                   )}
                 >
                   {m.type === "cargo" ? "Cargo (debe)" : "Pago (haber)"}
@@ -118,7 +201,11 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
                 <p
                   className={cn(
                     "font-semibold",
-                    m.type === "cargo" ? "text-error" : "text-success",
+                    m.voided_at
+                      ? "text-muted-foreground line-through"
+                      : m.type === "cargo"
+                        ? "text-error"
+                        : "text-success",
                   )}
                 >
                   {formatARS(m.amount)}
@@ -129,6 +216,7 @@ export function MovementsList({ movements }: { movements: MovementItem[] }) {
               {m.registered_by?.full_name ?? "—"}
               <MethodBadge movement={m} />
             </p>
+            <VoidButton movement={m} onVoid={onVoid} />
           </li>
         ))}
       </ul>

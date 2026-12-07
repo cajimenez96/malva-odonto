@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "account_movements": {
                   Row: {
-                    "amount": number,"created_at": string,"description": string,"doctor_id": string,"evolution_id": string | null,"id": string,"movement_date": string,"notes": string | null,"patient_id": string,"payment_method": Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
+                    "amount": number,"created_at": string,"description": string,"doctor_id": string,"evolution_id": string | null,"id": string,"movement_date": string,"notes": string | null,"patient_id": string,"payment_method": Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"],"void_reason": string | null,"voided_at": string | null,"voided_by": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"description": string,"doctor_id": string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"notes"?: string | null,"patient_id": string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"]
+                    "amount": number,"created_at"?: string,"description": string,"doctor_id": string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"notes"?: string | null,"patient_id": string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by": string,"type": Database["public"]['Enums']["movement_type"],"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"description"?: string,"doctor_id"?: string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"notes"?: string | null,"patient_id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by"?: string,"type"?: Database["public"]['Enums']["movement_type"]
+                    "amount"?: number,"created_at"?: string,"description"?: string,"doctor_id"?: string,"evolution_id"?: string | null,"id"?: string,"movement_date"?: string,"notes"?: string | null,"patient_id"?: string,"payment_method"?: Database["public"]['Enums']["payment_method"] | null,"registered_by"?: string,"type"?: Database["public"]['Enums']["movement_type"],"void_reason"?: string | null,"voided_at"?: string | null,"voided_by"?: string | null
                   }
                   Relationships: [
                     {
@@ -56,6 +56,12 @@ isOneToOne: false
     },{
       foreignKeyName: "account_movements_registered_by_fkey"
       columns: ["registered_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "account_movements_voided_by_fkey"
+      columns: ["voided_by"]
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
@@ -286,7 +292,31 @@ isOneToOne: false
                            },
 "replace_my_working_hours":
 { Args: { "p_slots": Json }; Returns: undefined
-                           }
+                           },
+"void_account_movement":
+{ Args: { "p_movement_id": string,"p_reason": string }; Returns: {
+              "amount": number,
+"created_at": string,
+"description": string,
+"doctor_id": string,
+"evolution_id": string | null,
+"id": string,
+"movement_date": string,
+"notes": string | null,
+"patient_id": string,
+"payment_method": Database["public"]['Enums']["payment_method"] | null,
+"registered_by": string,
+"type": Database["public"]['Enums']["movement_type"],
+"void_reason": string | null,
+"voided_at": string | null,
+"voided_by": string | null
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "account_movements"
+        isOneToOne: true
+        isSetofReturn: false
+      } }
           }
           Enums: {
             "appointment_status": "pendiente"|"confirmado"|"atendido"|"ausente"|"cancelado","movement_type": "cargo"|"pago","payment_method": "efectivo"|"transferencia","user_role": "odontologa"|"secretaria"|"administrador"

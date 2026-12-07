@@ -5,8 +5,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { patientKeys } from "@/features/patients/queries";
 
-import { addManualCharge, getAccount, registerPayment } from "./actions";
-import type { AddChargePayload, RegisterPaymentPayload } from "./schemas";
+import {
+  addManualCharge,
+  getAccount,
+  registerPayment,
+  voidMovement,
+} from "./actions";
+import type {
+  AddChargePayload,
+  RegisterPaymentPayload,
+  VoidMovementPayload,
+} from "./schemas";
 
 export const billingKeys = {
   all: ["billing"] as const,
@@ -54,6 +63,17 @@ export function useAddManualCharge(patientId: string) {
   return useMutation({
     mutationFn: (payload: AddChargePayload) =>
       callAction(() => addManualCharge(payload)),
+    onSuccess: (result) => {
+      if (result.ok) return invalidateBillingData(queryClient, patientId);
+    },
+  });
+}
+
+export function useVoidMovement(patientId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (payload: VoidMovementPayload) =>
+      callAction(() => voidMovement(payload)),
     onSuccess: (result) => {
       if (result.ok) return invalidateBillingData(queryClient, patientId);
     },
