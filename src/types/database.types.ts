@@ -199,14 +199,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "avatar_url": string | null,"calendar_color": string,"created_at": string,"first_name": string,"full_name": string,"id": string,"is_active": boolean,"last_name": string,"phone": string | null,"role": Database["public"]['Enums']["user_role"]
+                    "avatar_url": string | null,"calendar_color": string,"created_at": string,"first_name": string,"full_name": string,"id": string,"is_active": boolean,"last_name": string,"must_change_password": boolean,"phone": string | null,"role": Database["public"]['Enums']["user_role"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string | null,"calendar_color"?: string,"created_at"?: string,"first_name": string,"full_name"?: never,"id": string,"is_active"?: boolean,"last_name": string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "avatar_url"?: string | null,"calendar_color"?: string,"created_at"?: string,"first_name": string,"full_name"?: never,"id": string,"is_active"?: boolean,"last_name": string,"must_change_password"?: boolean,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Update: {
-                    "avatar_url"?: string | null,"calendar_color"?: string,"created_at"?: string,"first_name"?: string,"full_name"?: never,"id"?: string,"is_active"?: boolean,"last_name"?: string,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
+                    "avatar_url"?: string | null,"calendar_color"?: string,"created_at"?: string,"first_name"?: string,"full_name"?: never,"id"?: string,"is_active"?: boolean,"last_name"?: string,"must_change_password"?: boolean,"phone"?: string | null,"role"?: Database["public"]['Enums']["user_role"]
                   }
                   Relationships: [
                     

@@ -4,8 +4,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { callAction } from "@/lib/action-result";
 
-import { createUser, listUsers, setUserActive, updateUser } from "./actions";
-import type { CreateUserFormValues, UpdateUserFormValues } from "./schemas";
+import {
+  createUser,
+  listUsers,
+  resetUserPassword,
+  setUserActive,
+  updateUser,
+} from "./actions";
+import type {
+  CreateUserFormValues,
+  ResetUserPasswordValues,
+  UpdateUserFormValues,
+} from "./schemas";
 
 export const userKeys = {
   all: ["users"] as const,
@@ -60,5 +70,12 @@ export function useSetUserActive() {
         return queryClient.invalidateQueries({ queryKey: userKeys.list() });
       }
     },
+  });
+}
+
+export function useResetUserPassword() {
+  return useMutation({
+    mutationFn: (values: ResetUserPasswordValues) =>
+      callAction(() => resetUserPassword(values)),
   });
 }

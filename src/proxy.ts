@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { updateSession } from "@/lib/supabase/middleware";
 
 // Next 16 renamed the `middleware` file convention to `proxy`.
+const CHANGE_PASSWORD_PATH = "/cambiar-contrasena";
 const PUBLIC_PATHS = ["/login", "/auth/signout", "/ui-preview", "/api/health"];
 
 function isPublic(pathname: string) {
@@ -25,10 +26,42 @@ function isUsersArea(pathname: string) {
 }
 
 export async function proxy(request: NextRequest) {
-  const { response, user, role } = await updateSession(request);
+  const { response, user, role, mustChangePassword } =
+    await updateSession(request);
   const { pathname } = request.nextUrl;
   // The administrador only manages users (/usuarios); odontologa and secretaria land on their panel.
   const home = role === "administrador" ? "/usuarios" : "/inicio";
+
+  // Accounts with a temporary password can only reach the change-password page (and sign out).
+  if (user && mustChangePassword) {
+    if (
+      pathname === CHANGE_PASSWORD_PATH ||
+      pathname.startsWith("/auth/signout")
+    ) {
+      return response;
+    }
+    if (pathname === "/api/health") return response;
+    if (pathname.startsWith("/api/")) {
+      return withCookies(
+        NextResponse.json(
+          { error: "password_change_required" },
+          { status: 403 },
+        ),
+        response,
+      );
+    }
+    return withCookies(
+      NextResponse.redirect(new URL(CHANGE_PASSWORD_PATH, request.url)),
+      response,
+    );
+  }
+
+  if (user && pathname === CHANGE_PASSWORD_PATH) {
+    return withCookies(
+      NextResponse.redirect(new URL(home, request.url)),
+      response,
+    );
+  }
 
   if (pathname === "/") {
     const target = new URL(user ? home : "/login", request.url);

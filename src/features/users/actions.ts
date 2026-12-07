@@ -6,9 +6,11 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentProfile } from "../auth/queries";
 import {
   createUserSchema,
+  resetUserPasswordSchema,
   setUserActiveSchema,
   updateUserSchema,
   type CreateUserFormValues,
+  type ResetUserPasswordValues,
   type UpdateUserFormValues,
   type UserListItem,
 } from "./schemas";
@@ -108,7 +110,14 @@ export async function createUser(
 
   const profile = await admin
     .from("profiles")
-    .insert({ id: userId, first_name, last_name, role, calendar_color })
+    .insert({
+      id: userId,
+      first_name,
+      last_name,
+      role,
+      calendar_color,
+      must_change_password: true,
+    })
     .select(
       "id, first_name, last_name, full_name, role, is_active, calendar_color",
     )
@@ -204,4 +213,46 @@ export async function setUserActive(
   }
 
   return success({ id: parsed.data.id, is_active: parsed.data.is_active });
+}
+
+/** Sets a temporary password and forces the user to replace it on next login. */
+export async function resetUserPassword(
+  input: ResetUserPasswordValues,
+): Promise<ActionResult<{ id: string }>> {
+  const guard = await requireAdmin();
+  if (guard.denied) return guard.denied;
+  const { admin } = guard;
+
+  const parsed = resetUserPasswordSchema.safeParse(input);
+  if (!parsed.success) {
+    return failure(
+      "Revisá los datos ingresados.",
+      parsed.error.flatten().fieldErrors,
+    );
+  }
+
+  const loaded = await loadManageableTarget(admin, parsed.data.id);
+  if (loaded.denied) return loaded.denied;
+
+  // Flag first: if the password update then fails, the user is merely asked to change
+  // their (unchanged) password; the reverse order could leave a temporary password unflagged.
+  const flag = await admin
+    .from("profiles")
+    .update({ must_change_password: true })
+    .eq("id", parsed.data.id);
+  if (flag.error) return failure(GENERIC);
+
+  const updated = await admin.auth.admin.updateUserById(parsed.data.id, {
+    password: parsed.data.password,
+  });
+  if (updated.error) {
+    if (updated.error.code === "weak_password") {
+      return failure("La contraseña es demasiado débil.", {
+        password: ["La contraseña es demasiado débil"],
+      });
+    }
+    return failure(GENERIC);
+  }
+
+  return success({ id: parsed.data.id });
 }

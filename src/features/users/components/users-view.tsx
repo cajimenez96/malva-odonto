@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Power } from "lucide-react";
+import { KeyRound, Pencil, Plus, Power } from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -17,6 +17,7 @@ import {
 
 import { useSetUserActive, useUsers } from "../queries";
 import { ROLE_LABELS, type UserListItem } from "../schemas";
+import { ResetPasswordDialog } from "./reset-password-dialog";
 import { UserFormDialog } from "./user-form-dialog";
 
 function UserActions({ user }: { user: UserListItem }) {
@@ -40,13 +41,22 @@ function UserActions({ user }: { user: UserListItem }) {
   };
 
   return (
-    <div className="flex justify-end gap-2">
+    <div className="flex flex-wrap justify-end gap-2">
       <UserFormDialog
         user={user}
         trigger={
           <Button variant="outline" size="sm">
             <Pencil data-icon="inline-start" />
             Editar
+          </Button>
+        }
+      />
+      <ResetPasswordDialog
+        user={user}
+        trigger={
+          <Button variant="outline" size="sm">
+            <KeyRound data-icon="inline-start" />
+            Restablecer contraseña
           </Button>
         }
       />

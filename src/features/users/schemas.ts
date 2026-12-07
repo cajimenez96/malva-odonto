@@ -24,6 +24,12 @@ const lastName = z
 
 const role = z.enum(ASSIGNABLE_ROLES, { error: "Elegí un rol" });
 
+/** Password rules shared by user creation, admin reset and the forced password change. */
+export const passwordSchema = z
+  .string()
+  .min(8, "La contraseña debe tener al menos 8 caracteres")
+  .max(72, "Máximo 72 caracteres");
+
 export const createUserSchema = z.object({
   email: z
     .string()
@@ -31,10 +37,7 @@ export const createUserSchema = z.object({
     .toLowerCase()
     .pipe(z.email("Ingresá un email válido"))
     .pipe(z.string().max(254)),
-  password: z
-    .string()
-    .min(8, "La contraseña debe tener al menos 8 caracteres")
-    .max(72, "Máximo 72 caracteres"),
+  password: passwordSchema,
   first_name: firstName,
   last_name: lastName,
   role,
@@ -45,6 +48,11 @@ export const updateUserSchema = z.object({
   first_name: firstName,
   last_name: lastName,
   role,
+});
+
+export const resetUserPasswordSchema = z.object({
+  id: z.uuid("Usuario inválido"),
+  password: passwordSchema,
 });
 
 export const setUserActiveSchema = z.object({
@@ -58,6 +66,8 @@ export type UpdateUserFormValues = Pick<
   z.input<typeof updateUserSchema>,
   "first_name" | "last_name" | "role"
 >;
+
+export type ResetUserPasswordValues = z.input<typeof resetUserPasswordSchema>;
 
 export type UserListItem = {
   id: string;

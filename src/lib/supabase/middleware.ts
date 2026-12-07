@@ -38,20 +38,26 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) return { response, user: null, role: null };
+  if (!user)
+    return { response, user: null, role: null, mustChangePassword: false };
 
   // Deactivated (or profile-less) accounts cannot use the app, even with a
   // still-valid token: end the session and treat the request as anonymous.
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, is_active")
+    .select("role, is_active, must_change_password")
     .eq("id", user.id)
     .maybeSingle();
 
   if (!profile || !profile.is_active) {
     await supabase.auth.signOut();
-    return { response, user: null, role: null };
+    return { response, user: null, role: null, mustChangePassword: false };
   }
 
-  return { response, user, role: profile.role };
+  return {
+    response,
+    user,
+    role: profile.role,
+    mustChangePassword: profile.must_change_password,
+  };
 }

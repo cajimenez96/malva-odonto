@@ -11,7 +11,7 @@ Branch: feat/v3 (from main cd2f8d7) · Delivery: ask-on-risk · Checks: typechec
 
 ## Tasks
 - [x] T0 · S1–S6 · inline · docs: Product RG-07/08 + Módulo 8 (RF-32..36), Planning Épica 8 (MAL-25..29)
-- [ ] T1 · S2 · MAL-25 · Risk: item 2 (auth)
+- [x] T1 · S2 · MAL-25 · delegated (user-mandated Sonnet writer + Haiku test) · done: must_change_password flag (guarded by trigger), admin reset dialog, /cambiar-contrasena forced change, proxy gating; signIn redirects flagged users directly · Risk: items 1, 2 (migration on profiles, auth guard)
 - [ ] T2 · S3 · MAL-26 · Risk: items 1, 2 (migration, RLS)
 - [ ] T3 · S4 · MAL-27 · Risk: items 2, 5 (headers, new dependency)
 - [ ] T4 · S5 · MAL-28
@@ -22,3 +22,4 @@ Branch: feat/v3 (from main cd2f8d7) · Delivery: ask-on-risk · Checks: typechec
 - L2 (2026-12-07, user): "Tienes razon, fue mi culpa. si me refiero al #7 recordatorio de turnos por whatsapp"
 - L3 (2026-12-07, user): "no usaremos correos electronicos de renovacion, mejor haremos que la renovacion sea via admin. el admin reinicia, le da la contraseña a la doctora/secretaria y al ingresar solicitan que las actualice" → S2 rewritten, Product RF-32/33 and Planning MAL-25 updated (SMTP note dropped).
 - L4 (2026-12-07, user): "solo doctoras pueden anular movimientos" → S3 rewritten; Product RF-34 and Planning MAL-26 updated (own account only).
+- L5: T1 verified. Haiku 6/10 PASS first run; cases 1/5b/6/7 blocked because the test server lacked SUPABASE_SERVICE_ROLE_KEY (local .env.local). Parent reran them with the local service key injected: admin reset toast, no reset on admin row, same-password error "distinta de la temporal", change → /inicio, flag cleared, relogin direct. Found URL staying at /inicio while the change form showed after login → signIn now redirects flagged users to /cambiar-contrasena; retest OK. Trigger proof 42501 for non-admin.
