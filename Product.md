@@ -55,7 +55,7 @@ El sistema contempla tres roles: **Odontóloga**, **Secretaria** y **Administrad
 * **RG-05 — Disponibilidad:** El sistema debe exponer un endpoint de verificación de salud (`/api/health`) para mantener activa la conexión con la base de datos y monitorear disponibilidad.
 * **RG-06 — Diseño responsivo:** Aunque el uso principal es en PC de escritorio en el consultorio, la agenda y la ficha del paciente deben ser consultables desde dispositivos móviles.
 * **RG-07 — Encabezados de seguridad:** Todas las respuestas incluyen encabezados de seguridad (Content-Security-Policy, X-Frame-Options/frame-ancestors, X-Content-Type-Options, Referrer-Policy, Permissions-Policy y HSTS).
-* **RG-08 — Monitoreo de errores:** Los errores de producción (servidor y navegador) se registran en un servicio de monitoreo que avisa sin depender de que un usuario los reporte, sin enviar datos clínicos ni personales de pacientes.
+* **RG-08 — Monitoreo de errores:** *Pospuesto* (decisión del 2026-12-07): por ahora no se integra un servicio de monitoreo.
 
 ---
 

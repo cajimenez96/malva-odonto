@@ -354,10 +354,10 @@ Restablecimiento de acceso por el Administrador, corrección de errores en la cu
 * **HU:** Como **responsable del sistema**, quiero **que la app esté protegida contra ataques comunes y me avise de los errores**, para **cuidar los datos clínicos y enterarme de un problema antes que los usuarios**.
 * **Criterios de aceptación:**
   * Encabezados de RG-07 en todas las rutas, sin romper Supabase, ImageKit (subida y visualización de RX y avatares) ni las fuentes.
-  * Errores del servidor y del navegador registrados en un servicio de monitoreo, con aviso por correo, sin datos de pacientes en los eventos.
+  * ~~Monitoreo de errores~~: pospuesto (2026-12-07), fuera de este ticket.
 * **Pruebas manuales:**
   * **Happy Path:** Recorrer login, agenda, ficha, subida de RX y perfil → todo funciona y la consola no muestra bloqueos de CSP.
-  * **Wrong Path:** Provocar un error de servidor de prueba → aparece en el servicio de monitoreo sin datos personales.
+  * **Wrong Path:** Una página de la app embebida en un `<iframe>` de otro sitio → el navegador la bloquea.
 
 ### `MAL-28` — Recordatorio de turno por WhatsApp
 * **HU:** Como **secretaria u odontóloga**, quiero **enviar el recordatorio de un turno por WhatsApp con un clic**, para **reducir las ausencias**.
