@@ -1,9 +1,9 @@
-Objective: v3 improvements — password recovery/reset, voiding account movements, security headers + error monitoring, WhatsApp appointment reminders, check-up reminders.
+Objective: v3 improvements — admin password reset with forced change, voiding account movements, security headers + error monitoring, WhatsApp appointment reminders, check-up reminders.
 Branch: feat/v3 (from main cd2f8d7) · Delivery: ask-on-risk · Checks: typecheck, lint, format:check, build + Playwright/psql tests (no unit test runner).
 
 ## Specs
 - S1 (scope): User chose from the improvement analysis "1, 2 y 6" (problems) and "#7 recordatorio de turnos por whatsapp" and "13" (features), and asked: "Podriamos documentar estas nuevas funcionalidades y mejoras que mencionas antes de comenzar a trabajar".
-- S2 (MAL-25, RF-32/33): see Planning.md `MAL-25`. "Olvidé mi contraseña" by email + administrador resets a user's password.
+- S2 (MAL-25, RF-32/33): see Planning.md `MAL-25`. User: "no usaremos correos electronicos de renovacion, mejor haremos que la renovacion sea via admin. el admin reinicia, le da la contraseña a la doctora/secretaria y al ingresar solicitan que las actualice". No email recovery; admin sets a temporary password; forced change on next login.
 - S3 (MAL-26, RF-34): see Planning.md `MAL-26`. Void a cargo/pago with mandatory reason; who/when recorded; excluded from balance and panel totals; never edited or deleted. Assumption: secretaria may void any doctor's movements (to confirm).
 - S4 (MAL-27, RG-07/08): see Planning.md `MAL-27`. Security headers (CSP etc.) + production error monitoring without patient data. Monitoring service not chosen yet.
 - S5 (MAL-28, RF-35): see Planning.md `MAL-28`. wa.me link with prefilled reminder; no WhatsApp API.
@@ -20,3 +20,4 @@ Branch: feat/v3 (from main cd2f8d7) · Delivery: ask-on-risk · Checks: typechec
 ## Log
 - L1 (2026-12-07, user): "En cuanto a los problemas que encontraste si me gustaria trabajar con: 1, 2 y 6. En cuanto a funcionalidades, me parecen perefcto poder trabajar con lo siguiente: 1 y 13. Podriamos documentar estas nuevas funcionalidades y mejoras que mencionas antes de comenzar a trabajar"
 - L2 (2026-12-07, user): "Tienes razon, fue mi culpa. si me refiero al #7 recordatorio de turnos por whatsapp"
+- L3 (2026-12-07, user): "no usaremos correos electronicos de renovacion, mejor haremos que la renovacion sea via admin. el admin reinicia, le da la contraseña a la doctora/secretaria y al ingresar solicitan que las actualice" → S2 rewritten, Product RF-32/33 and Planning MAL-25 updated (SMTP note dropped).

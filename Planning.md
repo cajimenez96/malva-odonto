@@ -317,23 +317,23 @@ Pantalla de entrada `/inicio` según el rol (RF-28 a RF-31). Sin tablas nuevas: 
 
 ## Épica 8: Mejoras v3
 
-Recuperación de acceso, corrección de errores en la cuenta corriente, endurecimiento de producción y seguimiento de pacientes (RF-32 a RF-36, RG-07 y RG-08).
+Restablecimiento de acceso por el Administrador, corrección de errores en la cuenta corriente, endurecimiento de producción y seguimiento de pacientes (RF-32 a RF-36, RG-07 y RG-08).
 
-### `MAL-25` — Recuperar y restablecer contraseña
-* **HU:** Como **usuario**, quiero **recuperar mi contraseña si la olvido**, y como **Administrador**, quiero **asignar una contraseña nueva a un usuario**, para **que nadie quede sin acceso al sistema**.
+### `MAL-25` — Restablecer contraseña por el Administrador y cambio obligatorio
+* **HU:** Como **Administrador**, quiero **restablecer la contraseña de una odontóloga o secretaria**, y como **usuario**, quiero **elegir mi propia contraseña al entrar con una temporal**, para **que nadie quede sin acceso y solo el usuario conozca su contraseña final**.
 * **Criterios de aceptación:**
-  * Login: enlace "¿Olvidaste tu contraseña?" → pantalla que pide el correo y envía el enlace de recuperación; mensaje de confirmación idéntico exista o no el correo.
-  * El enlace lleva a una pantalla para elegir la contraseña nueva (con confirmación y opción de verla); al guardar, entra al sistema según su rol.
-  * Enlace vencido o ya usado → mensaje claro y opción de pedir uno nuevo.
-  * `/usuarios`: acción "Restablecer contraseña" para el Administrador, que asigna una contraseña nueva a la odontóloga o secretaria.
-  * Un usuario desactivado no puede entrar aunque recupere la contraseña.
+  * Sin recuperación por correo electrónico.
+  * `/usuarios`: acción "Restablecer contraseña" que asigna una contraseña temporal (con opción de verla) y marca la cuenta como "debe cambiar la contraseña".
+  * Las cuentas nuevas creadas por el Administrador también quedan marcadas como "debe cambiar la contraseña".
+  * Al ingresar con la cuenta marcada, toda ruta redirige a una pantalla "Elegí tu nueva contraseña" (nueva + confirmación, con opción de verla); la nueva debe ser distinta de la temporal. Al guardar se quita la marca y entra según su rol.
+  * La marca y el restablecimiento se validan en el servidor: solo el Administrador puede restablecer, y el usuario no puede quitarse la marca sin cambiar la contraseña.
+  * Un usuario desactivado no puede entrar aunque se le restablezca la contraseña.
 * **Pruebas manuales:**
-  * **Happy Path:** Pedir recuperación → abrir el enlace del correo → guardar contraseña nueva → entrar con ella.
+  * **Happy Path:** El Administrador restablece la contraseña de la Dra. A → ella entra con la temporal → se le pide una nueva → la guarda → entra a `/inicio`; la próxima vez entra con la nueva sin que se le pida cambiarla.
   * **Wrong Path:**
-    * Correo inexistente → mismo mensaje de confirmación, no se envía nada.
-    * Enlace usado dos veces → la segunda vez muestra "enlace vencido".
+    * Con la marca activa, navegar a `/agenda` → redirige a la pantalla de cambio.
+    * Nueva contraseña igual a la temporal o confirmación distinta → no permite guardar.
     * Una secretaria intenta restablecer la contraseña de otro usuario → rechazado en el servidor.
-* **Nota:** el envío de correos de Supabase sin SMTP propio tiene un límite muy bajo por hora; para producción conviene configurar un SMTP (por ejemplo Resend) en Supabase Auth.
 
 ### `MAL-26` — Anulación de movimientos de la cuenta corriente
 * **HU:** Como **odontóloga o secretaria**, quiero **anular un cargo o pago cargado por error**, para **corregir el saldo sin perder el registro de lo que pasó**.
