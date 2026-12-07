@@ -26,7 +26,9 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { QuickPatientForm } from "@/features/patients/components/quick-patient-form";
 import { cn } from "@/lib/utils";
-import { addMinutes } from "date-fns";
+import { addMinutes, startOfDay } from "date-fns";
+import { WhatsappReminderButton } from "@/components/whatsapp-reminder-button";
+import { appointmentReminderMessage } from "@/lib/whatsapp";
 
 import {
   useCheckAppointmentEvolution,
@@ -181,6 +183,7 @@ function AppointmentFormBody({
   );
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [today] = useState(() => startOfDay(new Date()));
   const [patient, setPatient] = useState<PickedPatient | null>(
     initialValues?.patient ?? null,
   );
@@ -214,6 +217,19 @@ function AppointmentFormBody({
   });
 
   const duration = useWatch({ control, name: "duration_minutes" });
+  // Reminder only for saved appointments that are not cancelled and start today or later.
+  const savedStart =
+    mode === "edit" && initialValues?.date && initialValues.time
+      ? new Date(`${initialValues.date}T${initialValues.time}`)
+      : null;
+  const reminderStart =
+    savedStart &&
+    !Number.isNaN(savedStart.getTime()) &&
+    savedStart >= today &&
+    (initialValues?.status === "pendiente" ||
+      initialValues?.status === "confirmado")
+      ? savedStart
+      : null;
   const showDoctorSelect = isSecretaria && mode === "create";
 
   const selectPatient = (p: PickedPatient | null) => {
@@ -403,6 +419,17 @@ function AppointmentFormBody({
               </Link>
             )}
           </div>
+          {reminderStart && patient && (
+            <WhatsappReminderButton
+              className="self-start"
+              phone={patient.phone}
+              message={appointmentReminderMessage({
+                patientFirstName: patient.first_name,
+                doctorName: doctorTitle(doctorName),
+                startsAt: reminderStart,
+              })}
+            />
+          )}
         </div>
       ) : (
         <div className="flex flex-col gap-2">

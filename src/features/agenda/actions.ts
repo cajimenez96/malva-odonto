@@ -33,7 +33,7 @@ export async function listAppointments(
     .from("appointments")
     .select(
       `id, patient_id, doctor_id, start_time, duration_minutes, end_time, status, notes,
-       patient:patients!patient_id(id, first_name, last_name),
+       patient:patients!patient_id(id, first_name, last_name, phone),
        doctor:profiles!doctor_id(id, full_name, calendar_color)`,
     )
     .lt("start_time", parsed.data.to)

@@ -20,7 +20,7 @@ export type AgendaAppointment = {
   end_time: string | null;
   status: AppointmentStatus;
   notes: string | null;
-  patient: { id: string; first_name: string; last_name: string };
+  patient: { id: string; first_name: string; last_name: string; phone: string };
   doctor: { id: string; full_name: string; calendar_color: string };
 };
 

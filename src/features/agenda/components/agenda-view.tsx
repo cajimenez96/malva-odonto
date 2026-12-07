@@ -116,7 +116,7 @@ function AgendaContent() {
             id: appointment.patient.id,
             first_name: appointment.patient.first_name,
             last_name: appointment.patient.last_name,
-            phone: "",
+            phone: appointment.patient.phone,
             dni: null,
           },
         },

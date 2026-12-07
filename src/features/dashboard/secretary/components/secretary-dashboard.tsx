@@ -10,6 +10,8 @@ import { toast } from "sonner";
 import { NETWORK_ERROR } from "@/lib/action-result";
 
 import { Button } from "@/components/ui/button";
+import { WhatsappReminderButton } from "@/components/whatsapp-reminder-button";
+import { appointmentReminderMessage } from "@/lib/whatsapp";
 import {
   Card,
   CardContent,
@@ -18,6 +20,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { doctorTitle } from "@/features/agenda/working-hours";
 import { StatusChip } from "@/features/agenda/components/status-chip";
 import { useUpdateAppointment } from "@/features/agenda/queries";
 import { PAYMENT_METHOD_LABELS } from "@/features/billing/schemas";
@@ -246,6 +249,14 @@ function TomorrowCard({ now }: { now: Date | null }) {
                   >
                     Confirmar
                   </Button>
+                  <WhatsappReminderButton
+                    phone={a.patient.phone}
+                    message={appointmentReminderMessage({
+                      patientFirstName: a.patient.first_name,
+                      doctorName: doctorTitle(a.doctor.full_name),
+                      startsAt: new Date(a.start_time),
+                    })}
+                  />
                 </div>
               </li>
             ))}
