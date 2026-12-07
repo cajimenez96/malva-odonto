@@ -312,3 +312,71 @@ Pantalla de entrada `/inicio` según el rol (RF-28 a RF-31). Sin tablas nuevas: 
 * **Pruebas manuales:**
   * **Happy Path:** Un turno de mañana `Pendiente` → aparece con el teléfono; al confirmarlo desaparece de la lista.
   * **Wrong Path:** Un pago registrado por una doctora → no aparece en "Pagos que registré hoy".
+
+---
+
+## Épica 8: Mejoras v3
+
+Recuperación de acceso, corrección de errores en la cuenta corriente, endurecimiento de producción y seguimiento de pacientes (RF-32 a RF-36, RG-07 y RG-08).
+
+### `MAL-25` — Recuperar y restablecer contraseña
+* **HU:** Como **usuario**, quiero **recuperar mi contraseña si la olvido**, y como **Administrador**, quiero **asignar una contraseña nueva a un usuario**, para **que nadie quede sin acceso al sistema**.
+* **Criterios de aceptación:**
+  * Login: enlace "¿Olvidaste tu contraseña?" → pantalla que pide el correo y envía el enlace de recuperación; mensaje de confirmación idéntico exista o no el correo.
+  * El enlace lleva a una pantalla para elegir la contraseña nueva (con confirmación y opción de verla); al guardar, entra al sistema según su rol.
+  * Enlace vencido o ya usado → mensaje claro y opción de pedir uno nuevo.
+  * `/usuarios`: acción "Restablecer contraseña" para el Administrador, que asigna una contraseña nueva a la odontóloga o secretaria.
+  * Un usuario desactivado no puede entrar aunque recupere la contraseña.
+* **Pruebas manuales:**
+  * **Happy Path:** Pedir recuperación → abrir el enlace del correo → guardar contraseña nueva → entrar con ella.
+  * **Wrong Path:**
+    * Correo inexistente → mismo mensaje de confirmación, no se envía nada.
+    * Enlace usado dos veces → la segunda vez muestra "enlace vencido".
+    * Una secretaria intenta restablecer la contraseña de otro usuario → rechazado en el servidor.
+* **Nota:** el envío de correos de Supabase sin SMTP propio tiene un límite muy bajo por hora; para producción conviene configurar un SMTP (por ejemplo Resend) en Supabase Auth.
+
+### `MAL-26` — Anulación de movimientos de la cuenta corriente
+* **HU:** Como **odontóloga o secretaria**, quiero **anular un cargo o pago cargado por error**, para **corregir el saldo sin perder el registro de lo que pasó**.
+* **Criterios de aceptación:**
+  * Acción "Anular" en cada movimiento no anulado; pide un motivo obligatorio.
+  * Se guarda quién anuló, cuándo y el motivo; el movimiento original no se modifica en monto ni se borra.
+  * El historial lo muestra como "Anulado" con el motivo; el saldo del paciente y los totales del panel de inicio lo excluyen.
+  * Permisos validados en la base de datos: la odontóloga anula movimientos de su cuenta; la secretaria, los de cualquier doctora (supuesto a confirmar).
+  * Un movimiento anulado no se puede anular de nuevo.
+* **Pruebas manuales:**
+  * **Happy Path:** Pago de $10.000 cargado por error → anular con motivo "monto equivocado" → el saldo vuelve al valor anterior y el pago figura como anulado.
+  * **Wrong Path:**
+    * Anular sin motivo → no permite guardar.
+    * Una odontóloga intenta anular un movimiento de la cuenta de otra doctora → rechazado.
+
+### `MAL-27` — Encabezados de seguridad y monitoreo de errores
+* **HU:** Como **responsable del sistema**, quiero **que la app esté protegida contra ataques comunes y me avise de los errores**, para **cuidar los datos clínicos y enterarme de un problema antes que los usuarios**.
+* **Criterios de aceptación:**
+  * Encabezados de RG-07 en todas las rutas, sin romper Supabase, ImageKit (subida y visualización de RX y avatares) ni las fuentes.
+  * Errores del servidor y del navegador registrados en un servicio de monitoreo, con aviso por correo, sin datos de pacientes en los eventos.
+* **Pruebas manuales:**
+  * **Happy Path:** Recorrer login, agenda, ficha, subida de RX y perfil → todo funciona y la consola no muestra bloqueos de CSP.
+  * **Wrong Path:** Provocar un error de servidor de prueba → aparece en el servicio de monitoreo sin datos personales.
+
+### `MAL-28` — Recordatorio de turno por WhatsApp
+* **HU:** Como **secretaria u odontóloga**, quiero **enviar el recordatorio de un turno por WhatsApp con un clic**, para **reducir las ausencias**.
+* **Criterios de aceptación:**
+  * Botón "Recordar por WhatsApp" en el detalle del turno de la agenda y en "Turnos de mañana sin confirmar" del panel de la secretaria.
+  * Abre `https://wa.me/<número>?text=<mensaje>` con el teléfono normalizado a formato internacional de Argentina (`54` + 9 + número sin 0 ni 15) y el mensaje: paciente, doctora, día y hora.
+  * Teléfono vacío o inválido → el botón no aparece o avisa que falta el número.
+  * No requiere API de WhatsApp ni costo; el envío automático queda fuera de alcance.
+* **Pruebas manuales:**
+  * **Happy Path:** Turno de mañana 10:00 con la Dra. A → el botón abre WhatsApp con el número del paciente y el mensaje con los datos correctos.
+  * **Wrong Path:** Teléfono "0381 15-521-8630" → se normaliza a `5493815218630`.
+
+### `MAL-29` — Recordatorio de controles
+* **HU:** Como **secretaria u odontóloga**, quiero **ver los pacientes que hace 6 meses o más no vienen**, para **invitarlos a un control**.
+* **Criterios de aceptación:**
+  * Lista de pacientes con última atención (`Atendido`) hace 6 meses o más y sin turno futuro, ordenada del que hace más tiempo no viene.
+  * Muestra paciente, teléfono, fecha de la última visita y doctora; botón "Recordar por WhatsApp" con mensaje de invitación a control (reutiliza MAL-28).
+  * La odontóloga ve solo pacientes cuya última atención fue con ella; la secretaria ve todos.
+  * Pacientes sin ninguna atención no aparecen.
+* **Pruebas manuales:**
+  * **Happy Path:** Paciente atendido hace 7 meses sin turno futuro → aparece; al darle un turno futuro → desaparece.
+  * **Wrong Path:** Paciente atendido hace 3 meses → no aparece.
+

@@ -54,6 +54,8 @@ El sistema contempla tres roles: **Odontóloga**, **Secretaria** y **Administrad
 * **RG-04 — Optimización de almacenamiento:** Las imágenes subidas como RX deben validarse en tamaño (máx. 5 MB) y comprimirse antes de almacenarse para maximizar la cuota gratuita.
 * **RG-05 — Disponibilidad:** El sistema debe exponer un endpoint de verificación de salud (`/api/health`) para mantener activa la conexión con la base de datos y monitorear disponibilidad.
 * **RG-06 — Diseño responsivo:** Aunque el uso principal es en PC de escritorio en el consultorio, la agenda y la ficha del paciente deben ser consultables desde dispositivos móviles.
+* **RG-07 — Encabezados de seguridad:** Todas las respuestas incluyen encabezados de seguridad (Content-Security-Policy, X-Frame-Options/frame-ancestors, X-Content-Type-Options, Referrer-Policy, Permissions-Policy y HSTS).
+* **RG-08 — Monitoreo de errores:** Los errores de producción (servidor y navegador) se registran en un servicio de monitoreo que avisa sin depender de que un usuario los reporte, sin enviar datos clínicos ni personales de pacientes.
 
 ---
 
@@ -107,6 +109,13 @@ Pantalla de entrada (`/inicio`) después de iniciar sesión, con contenido segú
 * **RF-29 — Turnos sin cerrar (odontóloga):** Turnos propios de días anteriores que siguen en `Pendiente` o `Confirmado`, para cerrarlos (`Atendido`, `Ausente` o `Cancelado`) y no dejar evoluciones ni cargos sin registrar.
 * **RF-30 — Mi caja y Mi mes (odontóloga):** Cobrado en su cuenta hoy, en la semana y en el mes (separado en efectivo y transferencia), deuda total de sus pacientes y los 5 que más deben; y del mes: turnos atendidos, porcentaje de ausencias, pacientes nuevos y ocupación (horas con turno sobre horas de atención).
 * **RF-31 — Panel de la secretaria:** Turnos de hoy de todas las doctoras, turnos de mañana sin confirmar con el teléfono del paciente, pagos que registró hoy y pacientes con deuda.
+
+### Módulo 8: Mejoras v3 (cuentas, seguridad y seguimiento de pacientes)
+* **RF-32 — Recuperar contraseña:** Desde el login, "¿Olvidaste tu contraseña?" envía al correo del usuario un enlace para elegir una nueva contraseña. Por seguridad, el mensaje de confirmación es el mismo exista o no el correo.
+* **RF-33 — Restablecer contraseña por el Administrador:** En `/usuarios`, el Administrador puede asignar una contraseña nueva a cualquier odontóloga o secretaria (por ejemplo, si no tiene acceso a su correo).
+* **RF-34 — Anular un movimiento de la cuenta corriente:** Un cargo o pago cargado por error se **anula**, nunca se edita ni se borra. La anulación exige un motivo y registra quién la hizo y cuándo. El movimiento queda visible en el historial como "Anulado" (con el motivo) y deja de contar en el saldo y en los totales del panel.
+* **RF-35 — Recordatorio de turno por WhatsApp:** En los turnos (agenda y panel de inicio), un botón "Recordar por WhatsApp" abre WhatsApp con el número del paciente y un mensaje ya armado (paciente, doctora, día y hora del turno). El envío lo hace la persona desde su WhatsApp; la app no envía mensajes sola.
+* **RF-36 — Recordatorio de controles:** Lista de pacientes cuya última atención (`Atendido`) fue hace **6 meses o más** y que no tienen un turno futuro, con la fecha de la última visita, la doctora y el botón "Recordar por WhatsApp" con un mensaje para agendar un control. La odontóloga ve sus pacientes; la secretaria ve los de todas las doctoras.
 
 ---
 

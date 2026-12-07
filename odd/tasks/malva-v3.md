@@ -1,0 +1,22 @@
+Objective: v3 improvements — password recovery/reset, voiding account movements, security headers + error monitoring, WhatsApp appointment reminders, check-up reminders.
+Branch: feat/v3 (from main cd2f8d7) · Delivery: ask-on-risk · Checks: typecheck, lint, format:check, build + Playwright/psql tests (no unit test runner).
+
+## Specs
+- S1 (scope): User chose from the improvement analysis "1, 2 y 6" (problems) and "#7 recordatorio de turnos por whatsapp" and "13" (features), and asked: "Podriamos documentar estas nuevas funcionalidades y mejoras que mencionas antes de comenzar a trabajar".
+- S2 (MAL-25, RF-32/33): see Planning.md `MAL-25`. "Olvidé mi contraseña" by email + administrador resets a user's password.
+- S3 (MAL-26, RF-34): see Planning.md `MAL-26`. Void a cargo/pago with mandatory reason; who/when recorded; excluded from balance and panel totals; never edited or deleted. Assumption: secretaria may void any doctor's movements (to confirm).
+- S4 (MAL-27, RG-07/08): see Planning.md `MAL-27`. Security headers (CSP etc.) + production error monitoring without patient data. Monitoring service not chosen yet.
+- S5 (MAL-28, RF-35): see Planning.md `MAL-28`. wa.me link with prefilled reminder; no WhatsApp API.
+- S6 (MAL-29, RF-36): see Planning.md `MAL-29`. Patients whose last `atendido` is ≥ 6 months ago and with no future appointment.
+
+## Tasks
+- [x] T0 · S1–S6 · inline · docs: Product RG-07/08 + Módulo 8 (RF-32..36), Planning Épica 8 (MAL-25..29)
+- [ ] T1 · S2 · MAL-25 · Risk: item 2 (auth)
+- [ ] T2 · S3 · MAL-26 · Risk: items 1, 2 (migration, RLS)
+- [ ] T3 · S4 · MAL-27 · Risk: items 2, 5 (headers, new dependency)
+- [ ] T4 · S5 · MAL-28
+- [ ] T5 · S6 · MAL-29 (reuses T4 helper)
+
+## Log
+- L1 (2026-12-07, user): "En cuanto a los problemas que encontraste si me gustaria trabajar con: 1, 2 y 6. En cuanto a funcionalidades, me parecen perefcto poder trabajar con lo siguiente: 1 y 13. Podriamos documentar estas nuevas funcionalidades y mejoras que mencionas antes de comenzar a trabajar"
+- L2 (2026-12-07, user): "Tienes razon, fue mi culpa. si me refiero al #7 recordatorio de turnos por whatsapp"
