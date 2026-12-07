@@ -336,18 +336,19 @@ Restablecimiento de acceso por el Administrador, corrección de errores en la cu
     * Una secretaria intenta restablecer la contraseña de otro usuario → rechazado en el servidor.
 
 ### `MAL-26` — Anulación de movimientos de la cuenta corriente
-* **HU:** Como **odontóloga o secretaria**, quiero **anular un cargo o pago cargado por error**, para **corregir el saldo sin perder el registro de lo que pasó**.
+* **HU:** Como **odontóloga**, quiero **anular un cargo o pago de mi cuenta cargado por error**, para **corregir el saldo sin perder el registro de lo que pasó**.
 * **Criterios de aceptación:**
   * Acción "Anular" en cada movimiento no anulado; pide un motivo obligatorio.
   * Se guarda quién anuló, cuándo y el motivo; el movimiento original no se modifica en monto ni se borra.
   * El historial lo muestra como "Anulado" con el motivo; el saldo del paciente y los totales del panel de inicio lo excluyen.
-  * Permisos validados en la base de datos: la odontóloga anula movimientos de su cuenta; la secretaria, los de cualquier doctora (supuesto a confirmar).
+  * Solo las odontólogas anulan, y únicamente movimientos de su propia cuenta; la secretaria y el Administrador no ven la acción. Validado en la base de datos.
   * Un movimiento anulado no se puede anular de nuevo.
 * **Pruebas manuales:**
   * **Happy Path:** Pago de $10.000 cargado por error → anular con motivo "monto equivocado" → el saldo vuelve al valor anterior y el pago figura como anulado.
   * **Wrong Path:**
     * Anular sin motivo → no permite guardar.
     * Una odontóloga intenta anular un movimiento de la cuenta de otra doctora → rechazado.
+    * Una secretaria intenta anular un movimiento → rechazado en el servidor.
 
 ### `MAL-27` — Encabezados de seguridad y monitoreo de errores
 * **HU:** Como **responsable del sistema**, quiero **que la app esté protegida contra ataques comunes y me avise de los errores**, para **cuidar los datos clínicos y enterarme de un problema antes que los usuarios**.
